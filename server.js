@@ -7,7 +7,6 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 
-// АВТООПРЕДЕЛЕНИЕ: Если мы на Railway, используем папку /data. Если локально - папку проекта.
 const IS_RAILWAY = !!process.env.RAILWAY_ENVIRONMENT;
 const DATA_DIR = IS_RAILWAY ? '/data' : path.join(ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'database.json');
@@ -69,12 +68,8 @@ function loadDb() {
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const backupFile = path.join(DATA_DIR, `database.backup-${stamp}.json`);
       fs.copyFileSync(DB_FILE, backupFile);
-      console.log('Создана резервная копия базы: ' + backupFile);
-    } catch (e) {
-      console.error('Не удалось создать резервную копию:', e.message);
-    }
+    } catch (e) {}
     fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
-    console.log('База данных мигрирована: добавлены поля photo, packaging, fastening.');
   }
   return db;
 }
@@ -96,8 +91,6 @@ setInterval(cleanSessions, 60 * 60 * 1000).unref();
 
 app.use(express.json({ limit: '16mb' }));
 app.use(express.static(path.join(ROOT, 'public')));
-
-// Специальный маршрут для раздачи фото с Railway (из папки /data)
 app.use('/uploads/toys', express.static(UPLOAD_DIR));
 
 function auth(req, res, next) {
@@ -142,11 +135,7 @@ function deletePhotoIfLocal(photoPath) {
   if (!photoPath.startsWith('/uploads/toys/')) return;
   const filename = path.basename(photoPath);
   const filepath = path.join(UPLOAD_DIR, filename);
-  try {
-    if (fs.existsSync(filepath)) fs.unlinkSync(filepath);
-  } catch (e) {
-    console.error('Не удалось удалить фото:', e.message);
-  }
+  try { if (fs.existsSync(filepath)) fs.unlinkSync(filepath); } catch (e) {}
 }
 
 app.get('/api/status', (req, res) => res.json({ ok: true, app: 'Учёт игрушек' }));
@@ -190,24 +179,14 @@ app.post('/api/products', auth, adminOnly, (req, res) => {
     }
     let photo = null;
     if (req.body?.photo) {
-      try {
-        photo = savePhotoFromDataUrl(req.body.photo);
-      } catch (e) {
-        return res.status(400).json({ error: e.message });
-      }
+      try { photo = savePhotoFromDataUrl(req.body.photo); } catch (e) { return res.status(400).json({ error: e.message }); }
       if (photo === null) return res.status(400).json({ error: 'Некорректный формат фото.' });
     }
-    const product = {
-      id: id(), name,
-      price: Math.round(price * 100) / 100,
-      packaging, fastening, photo, active: true
-    };
+    const product = { id: id(), name, price: Math.round(price * 100) / 100, packaging, fastening, photo, active: true };
     db.products.push(product);
     saveDb();
     res.json({ product });
-  } catch (e) {
-    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
-  }
+  } catch (e) { res.status(500).json({ error: 'Ошибка сервера: ' + e.message }); }
 });
 
 app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
@@ -217,12 +196,9 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
     const name = String(req.body?.name ?? product.name).trim();
     const price = Number(req.body?.price ?? product.price);
     const active = req.body?.active === undefined ? product.active : Boolean(req.body.active);
-    const packaging = req.body?.packaging === undefined
-      ? product.packaging
-      : String(req.body.packaging).trim().slice(0, 100);
-    const fastening = req.body?.fastening === undefined
-      ? product.fastening
-      : String(req.body.fastening).trim().slice(0, 100);
+    const packaging = req.body?.packaging === undefined ? product.packaging : String(req.body.packaging).trim().slice(0, 100);
+    const fastening = req.body?.fastening === undefined ? product.fastening : String(req.body.fastening).trim().slice(0, 100);
+    
     if (!name || name.length > 80 || !Number.isFinite(price) || price < 0 || price > 10000000) {
       return res.status(400).json({ error: 'Проверь название изделия и расценку.' });
     }
@@ -231,30 +207,14 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
       if (req.body.photo === null || req.body.photo === '') {
         newPhotoPath = null;
       } else {
-        try {
-          newPhotoPath = savePhotoFromDataUrl(req.body.photo);
-        } catch (e) {
-          return res.status(400).json({ error: e.message });
-        }
-        if (newPhotoPath === null) {
-          return res.status(400).json({ error: 'Некорректный формат фото.' });
-        }
+        try { newPhotoPath = savePhotoFromDataUrl(req.body.photo); } catch (e) { return res.status(400).json({ error: e.message }); }
+        if (newPhotoPath === null) return res.status(400).json({ error: 'Некорректный формат фото.' });
       }
     }
-    product.name = name;
-    product.price = Math.round(price * 100) / 100;
-    product.packaging = packaging;
-    product.fastening = fastening;
-    product.active = active;
-    if (newPhotoPath !== undefined) {
-      deletePhotoIfLocal(product.photo);
-      product.photo = newPhotoPath;
-    }
-    saveDb();
-    res.json({ product });
-  } catch (e) {
-    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
-  }
+    product.name = name; product.price = Math.round(price * 100) / 100; product.packaging = packaging; product.fastening = fastening; product.active = active;
+    if (newPhotoPath !== undefined) { deletePhotoIfLocal(product.photo); product.photo = newPhotoPath; }
+    saveDb(); res.json({ product });
+  } catch (e) { res.status(500).json({ error: 'Ошибка сервера: ' + e.message }); }
 });
 
 app.delete('/api/products/:id', auth, adminOnly, (req, res) => {
@@ -264,36 +224,44 @@ app.delete('/api/products/:id', auth, adminOnly, (req, res) => {
   if (!product) return res.status(404).json({ error: 'Изделие не найдено.' });
   deletePhotoIfLocal(product.photo);
   db.products = db.products.filter(p => p.id !== req.params.id);
-  saveDb();
-  res.json({ ok: true });
+  saveDb(); res.json({ ok: true });
 });
 
+// ОБНОВЛЕНО: Приём массива изделий
 app.post('/api/entries', auth, (req, res) => {
-  const product = db.products.find(p => p.id === req.body?.productId && p.active);
-  const qty = Number(req.body?.quantity);
   const date = String(req.body?.date || '');
-  if (!product) return res.status(400).json({ error: 'Выбери действующее изделие.' });
-  if (!Number.isInteger(qty) || qty < 1 || qty > 100000) {
-    return res.status(400).json({ error: 'Количество должно быть целым числом от 1 до 100000.' });
-  }
+  const note = String(req.body?.note || '').trim().slice(0, 250);
+  const items = req.body?.items; 
+  const createdAt = new Date().toISOString();
+
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
-    return res.status(400).json({ error: 'Укажи дату.' });
+    return res.status(400).json({ error: 'Укажи корректную дату.' });
   }
-  const entry = {
-    id: id(), userId: req.user.id, productId: product.id,
-    productName: product.name,
-    price: product.price,
-    packaging: product.packaging || '',
-    fastening: product.fastening || '',
-    quantity: qty,
-    total: Math.round(product.price * qty * 100) / 100,
-    date,
-    note: String(req.body?.note || '').trim().slice(0, 250),
-    createdAt: new Date().toISOString()
-  };
-  db.entries.push(entry);
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: 'Добавь хотя бы одно изделие.' });
+  }
+
+  const newEntries = [];
+  for (const item of items) {
+    const product = db.products.find(p => p.id === item.productId && p.active);
+    const qty = Number(item.quantity);
+
+    if (!product) return res.status(400).json({ error: 'Выбрано недействительное изделие.' });
+    if (!Number.isInteger(qty) || qty < 1 || qty > 100000) {
+      return res.status(400).json({ error: 'Количество должно быть целым числом от 1 до 100000.' });
+    }
+
+    newEntries.push({
+      id: id(), userId: req.user.id, productId: product.id,
+      productName: product.name, price: product.price,
+      packaging: product.packaging || '', fastening: product.fastening || '',
+      quantity: qty, total: Math.round(product.price * qty * 100) / 100,
+      date, note, createdAt
+    });
+  }
+  db.entries.push(...newEntries);
   saveDb();
-  res.json({ entry });
+  res.json({ entries: newEntries });
 });
 
 app.delete('/api/entries/:id', auth, (req, res) => {
@@ -303,8 +271,7 @@ app.delete('/api/entries/:id', auth, (req, res) => {
     return res.status(403).json({ error: 'Можно удалять только свои записи.' });
   }
   db.entries = db.entries.filter(e => e.id !== req.params.id);
-  saveDb();
-  res.json({ ok: true });
+  saveDb(); res.json({ ok: true });
 });
 
 app.post('/api/change-pin', auth, (req, res) => {
@@ -312,12 +279,8 @@ app.post('/api/change-pin', auth, (req, res) => {
   const newPin = String(req.body?.newPin || '');
   if (!verifyPin(oldPin, req.user.pin)) return res.status(400).json({ error: 'Старый PIN указан неверно.' });
   if (!validPin(newPin)) return res.status(400).json({ error: 'Новый PIN должен содержать от 4 до 8 цифр.' });
-  if (db.users.some(u => u.id !== req.user.id && verifyPin(newPin, u.pin))) {
-    return res.status(400).json({ error: 'У другого пользователя уже такой PIN. Выбери другой.' });
-  }
-  req.user.pin = hashPin(newPin);
-  saveDb();
-  res.json({ ok: true });
+  if (db.users.some(u => u.id !== req.user.id && verifyPin(newPin, u.pin))) return res.status(400).json({ error: 'У другого пользователя уже такой PIN. Выбери другой.' });
+  req.user.pin = hashPin(newPin); saveDb(); res.json({ ok: true });
 });
 app.post('/api/admin/worker-pin', auth, adminOnly, (req, res) => {
   const pin = String(req.body?.pin || '');
@@ -325,41 +288,21 @@ app.post('/api/admin/worker-pin', auth, adminOnly, (req, res) => {
   const worker = db.users.find(u => u.role === 'worker');
   if (!worker) return res.status(404).json({ error: 'Работник не найден.' });
   if (verifyPin(pin, req.user.pin)) return res.status(400).json({ error: 'PIN работника должен отличаться от твоего.' });
-  worker.pin = hashPin(pin);
-  saveDb();
-  res.json({ ok: true });
+  worker.pin = hashPin(pin); saveDb(); res.json({ ok: true });
 });
 
 app.get('/api/export.csv', auth, (req, res) => {
   const rows = [['Дата', 'Работник', 'Изделие', 'Упаковка', 'Крепление', 'Количество', 'Цена за штуку', 'Сумма', 'Комментарий']];
   for (const e of db.entries.slice().sort((a, b) => a.date.localeCompare(b.date))) {
     const u = db.users.find(x => x.id === e.userId);
-    rows.push([
-      e.date,
-      u?.name || 'Удалённый пользователь',
-      e.productName,
-      e.packaging || '',
-      e.fastening || '',
-      e.quantity,
-      e.price,
-      e.total,
-      e.note || ''
-    ]);
+    rows.push([e.date, u?.name || 'Удалённый пользователь', e.productName, e.packaging || '', e.fastening || '', e.quantity, e.price, e.total, e.note || '']);
   }
-  const csv = '\uFEFF' + rows.map(row =>
-    row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')
-  ).join('\r\n');
+  const csv = '\uFEFF' + rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="uchet-igrushek.csv"');
   res.send(csv);
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log('');
-  console.log('==============================================');
-  console.log('  Сайт учёта игрушек запущен!');
-  console.log(`  Порт: ${PORT}`);
-  console.log(`  Режим: ${IS_RAILWAY ? 'Railway (Облако)' : 'Локальный'}`);
-  console.log('==============================================');
-  console.log('');
+  console.log(`Сайт запущен на порту ${PORT}. Режим: ${IS_RAILWAY ? 'Railway' : 'Local'}`);
 });
