@@ -14,8 +14,12 @@ const UPLOAD_DIR = IS_RAILWAY ? '/data/uploads/toys' : path.join(ROOT, 'public',
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+} catch (e) {
+  console.error('Ошибка создания папок:', e.message);
+}
 
 function hashPin(pin, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(String(pin), salt, 64).toString('hex');
