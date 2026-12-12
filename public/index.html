@@ -29,6 +29,13 @@ button,input,select,textarea{font:inherit}
 header{background:var(--header-bg);color:var(--header-text);padding:18px max(16px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
 header h1{font-size:21px;margin:0}header small{color:#c6cede}
 main{max-width:1100px;margin:24px auto;padding:0 16px 50px}
+
+/* Стили для вкладок */
+.tabs-nav{display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; border-bottom:2px solid var(--border); padding-bottom:12px;}
+.tab-btn{background:transparent; color:var(--muted); border:0; font-size:15px; font-weight:650; padding:8px 16px; border-radius:8px; cursor:pointer; transition:0.2s;}
+.tab-btn:hover{background:var(--btn-secondary-bg); color:var(--text);}
+.tab-btn.active{background:#315bd6; color:white;}
+
 .card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px rgba(0,0,0,0.05);transition: background 0.3s, border 0.3s;}
 h2{font-size:18px;margin:0 0 16px}h3{font-size:15px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -65,7 +72,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
 
-/* Стили для новой карточной истории смен */
+/* Карточки смен */
 .shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg);}
 .shift-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;}
 .shift-items{display:flex;flex-direction:column;gap:8px;}
@@ -73,7 +80,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .shift-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;margin-top:12px;}
 .shift-total {font-size:20px;font-weight:700;color:#315bd6;}
 
-@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}.productgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px;}}
+@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}.productgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px;}.tabs-nav{gap:4px;padding-bottom:8px;}.tab-btn{padding:6px 12px;font-size:14px;}}
 </style>
 </head>
 <body>
@@ -94,73 +101,91 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <section id="appView" class="hidden">
-  <div class="card">
-    <div class="row">
-      <div><h2 style="margin-bottom:4px">Сводка производства</h2><span class="muted" id="periodLabel">Все записи</span></div>
-      <button class="secondary small right" onclick="exportCsv()">Экспорт CSV</button>
-    </div>
-    <div class="statgrid" style="margin-top:16px">
-      <div class="stat"><span>Всего изготовлено</span><b id="allQty">0</b></div>
-      <div class="stat"><span>Общий заработок</span><b id="allMoney">0 ₽</b></div>
-      <div class="stat"><span>Записей о сменах</span><b id="allEntries">0</b></div>
-    </div>
+  
+  <!-- Вкладки навигации -->
+  <div class="tabs-nav" id="tabsNav">
+    <button class="tab-btn active" onclick="switchTab('main')">📊 Учёт и Смены</button>
+    <button class="tab-btn" id="tabCatalogBtn" onclick="switchTab('catalog')">🧸 Каталог</button>
+    <button class="tab-btn" onclick="switchTab('settings')">⚙️ Настройки</button>
   </div>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Добавить смену</h2>
-      
-      <div id="entryItemsContainer"></div>
-      <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить изделие</button>
-      
-      <div class="field"><label for="date">Дата смены</label><input id="date" type="date"></div>
-      
-      <div class="field">
-        <label for="note" style="color:#315bd6;">Отчетность за смену / Комментарий</label>
-        <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену..."></textarea>
+  <!-- ВКЛАДКА 1: УЧЁТ И СМЕНЫ -->
+  <div id="tab-main" class="tab-content">
+    <div class="card">
+      <div class="row">
+        <div><h2 style="margin-bottom:4px">Сводка производства</h2><span class="muted" id="periodLabel">Все записи</span></div>
+        <button class="secondary small right" onclick="exportCsv()">Экспорт CSV</button>
       </div>
-      
-      <button onclick="addEntry()" style="width:100%;">Сохранить смену</button>
-      <div id="entryMessage"></div>
-    </section>
-    <section class="card"><h2>Заработок по людям</h2><div id="peopleStats"></div></section>
-  </div>
-
-  <section id="productsCard" class="card hidden">
-    <div class="row" style="margin-bottom:14px">
-      <h2 style="margin:0">Каталог изделий</h2>
-      <button class="right" onclick="openProductModal(null)">+ Добавить изделие</button>
+      <div class="statgrid" style="margin-top:16px">
+        <div class="stat"><span>Всего изготовлено</span><b id="allQty">0</b></div>
+        <div class="stat"><span>Общий заработок</span><b id="allMoney">0 ₽</b></div>
+        <div class="stat"><span>Записей о сменах</span><b id="allEntries">0</b></div>
+      </div>
     </div>
-    <div id="activeProducts" class="productgrid"></div>
-    <div id="inactiveWrap" class="hidden" style="margin-top:22px">
-      <h3>Отключённые изделия</h3>
-      <div id="inactiveProducts" class="productgrid"></div>
-    </div>
-  </section>
 
-  <section class="card">
-    <h2>История смен (по дням)</h2>
-    <div id="historyList"></div>
-    <p id="emptyHistory" class="muted hidden">Пока записей нет.</p>
-  </section>
-
-  <section class="card">
-    <h2>Безопасность</h2>
     <div class="grid">
-      <div>
-        <h3>Сменить свой PIN</h3>
-        <div class="field"><label>Текущий PIN</label><input id="oldPin" type="password" inputmode="numeric" maxlength="8"></div>
-        <div class="field"><label>Новый PIN</label><input id="newPin" type="password" inputmode="numeric" maxlength="8"></div>
-        <button class="secondary" onclick="changePin()">Сменить PIN</button>
-      </div>
-      <div id="workerPinBox" class="hidden">
-        <h3>Задать PIN работнику</h3>
-        <div class="field"><label>Новый PIN работника</label><input id="workerPin" type="password" inputmode="numeric" maxlength="8"></div>
-        <button class="secondary" onclick="setWorkerPin()">Сохранить PIN работника</button>
-      </div>
+      <section class="card">
+        <h2>Добавить смену</h2>
+        <div id="entryItemsContainer"></div>
+        <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить изделие</button>
+        <div class="field"><label for="date">Дата смены</label><input id="date" type="date"></div>
+        <div class="field">
+          <label for="note" style="color:#315bd6;">Отчетность за смену / Комментарий</label>
+          <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену..."></textarea>
+        </div>
+        <button onclick="addEntry()" style="width:100%;">Сохранить смену</button>
+        <div id="entryMessage"></div>
+      </section>
+      
+      <section class="card">
+        <h2>Заработок по людям</h2>
+        <div id="peopleStats"></div>
+      </section>
     </div>
-    <div id="securityMessage"></div>
-  </section>
+
+    <section class="card">
+      <h2>История смен (по дням)</h2>
+      <div id="historyList"></div>
+      <p id="emptyHistory" class="muted hidden">Пока записей нет.</p>
+    </section>
+  </div>
+
+  <!-- ВКЛАДКА 2: КАТАЛОГ ИЗДЕЛИЙ -->
+  <div id="tab-catalog" class="tab-content hidden">
+    <section class="card">
+      <div class="row" style="margin-bottom:14px">
+        <h2 style="margin:0">Каталог изделий</h2>
+        <button class="right" onclick="openProductModal(null)">+ Добавить изделие</button>
+      </div>
+      <div id="activeProducts" class="productgrid"></div>
+      <div id="inactiveWrap" class="hidden" style="margin-top:22px">
+        <h3>Отключённые изделия</h3>
+        <div id="inactiveProducts" class="productgrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ БЕЗОПАСНОСТИ -->
+  <div id="tab-settings" class="tab-content hidden">
+    <section class="card">
+      <h2>Безопасность</h2>
+      <div class="grid">
+        <div>
+          <h3>Сменить свой PIN</h3>
+          <div class="field"><label>Текущий PIN</label><input id="oldPin" type="password" inputmode="numeric" maxlength="8"></div>
+          <div class="field"><label>Новый PIN</label><input id="newPin" type="password" inputmode="numeric" maxlength="8"></div>
+          <button class="secondary" onclick="changePin()">Сменить PIN</button>
+        </div>
+        <div id="workerPinBox" class="hidden">
+          <h3>Задать PIN работнику</h3>
+          <div class="field"><label>Новый PIN работника</label><input id="workerPin" type="password" inputmode="numeric" maxlength="8"></div>
+          <button class="secondary" onclick="setWorkerPin()">Сохранить PIN работника</button>
+        </div>
+      </div>
+      <div id="securityMessage"></div>
+    </section>
+  </div>
+
 </section>
 </main>
 
@@ -196,6 +221,7 @@ const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+// --- ЛОГИКА ТЕМ ---
 function initTheme() {
   const theme = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', theme);
@@ -213,6 +239,22 @@ function updateThemeBtn(theme) {
   if(btn) btn.textContent = theme === 'dark' ? '☀️ Светлая' : '🌙 Тёмная';
 }
 initTheme();
+
+// --- ЛОГИКА ВКЛАДОК ---
+function switchTab(tabId) {
+  // Скрываем все контенты
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  // Убираем активный класс со всех кнопок
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  
+  // Показываем нужный контент
+  $('tab-' + tabId).classList.remove('hidden');
+  
+  // Подсвечиваем нужную кнопку (по индексу)
+  if(tabId === 'main') document.querySelectorAll('.tab-btn')[0].classList.add('active');
+  if(tabId === 'catalog') document.querySelectorAll('.tab-btn')[1].classList.add('active');
+  if(tabId === 'settings') document.querySelectorAll('.tab-btn')[2].classList.add('active');
+}
 
 async function api(url,options={}) {
   const res=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
@@ -241,11 +283,21 @@ async function showApp(){
   $('appView').classList.remove('hidden');
   $('topUser').classList.remove('hidden');
   $('userLabel').textContent=currentUser.name+(currentUser.role==='admin'?' · администратор':' · работник');
-  $('productsCard').classList.toggle('hidden',currentUser.role!=='admin');
-  $('workerPinBox').classList.toggle('hidden',currentUser.role!=='admin');
+  
+  // Если это работник, прячем кнопку "Каталог"
+  if(currentUser.role !== 'admin'){
+    $('tabCatalogBtn').classList.add('hidden');
+    $('workerPinBox').classList.add('hidden');
+  } else {
+    $('tabCatalogBtn').classList.remove('hidden');
+    $('workerPinBox').classList.remove('hidden');
+  }
+
   $('date').value=new Date().toLocaleDateString('en-CA');
   $('entryItemsContainer').innerHTML='';
   addEntryRow();
+  
+  switchTab('main'); // Всегда открываем главную вкладку при входе
   await refresh();
 }
 
@@ -262,20 +314,12 @@ async function refresh(){
     return `<div class="item"><div><strong>${esc(u.name)}</strong><small>${es.reduce((s,e)=>s+e.quantity,0)} шт. · ${es.length} смен</small></div><b>${money(es.reduce((s,e)=>s+e.total,0))}</b></div>`;
   }).join('');
 
-  // ГРУППИРОВКА ИСТОРИИ ПО СМЕНАМ (createdAt)
+  // ГРУППИРОВКА ИСТОРИИ ПО СМЕНАМ
   const shiftsMap = {};
   entries.forEach(e => {
-    const key = e.createdAt; // Ключ группировки — время сохранения
+    const key = e.createdAt; 
     if (!shiftsMap[key]) {
-      shiftsMap[key] = { 
-        createdAt: key, 
-        date: e.date, 
-        userId: e.userId, 
-        note: e.note, 
-        items: [], 
-        totalMoney: 0, 
-        totalQty: 0 
-      };
+      shiftsMap[key] = { createdAt: key, date: e.date, userId: e.userId, note: e.note, items: [], totalMoney: 0, totalQty: 0 };
     }
     shiftsMap[key].items.push(e);
     shiftsMap[key].totalMoney += e.total;
@@ -284,11 +328,9 @@ async function refresh(){
 
   const shiftsArray = Object.values(shiftsMap).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
 
-  // Вывод карточек смен
   $('historyList').innerHTML = shiftsArray.map(s => {
     const u = users.find(x=>x.id===s.userId);
     const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
-    
     const itemsHtml = s.items.map(i => `
       <div class="shift-item">
         <span>${esc(i.productName)} <span class="muted" style="font-size:12px;">(${i.quantity} шт. × ${money(i.price)})</span></span>
