@@ -72,6 +72,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
 
+/* Стили для кастомного поиска (выпадающего списка) */
+.search-select-wrapper { position: relative; flex: 2; min-width: 140px; }
+.dropdown-list { position: absolute; top: 100%; left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 9px; max-height: 200px; overflow-y: auto; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-top: 4px; }
+.dropdown-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--table-border); font-size: 14px; transition: 0.1s; }
+.dropdown-item:last-child { border-bottom: 0; }
+.dropdown-item:hover { background: var(--stat-bg); }
+
 /* Карточки смен */
 .shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg);}
 .shift-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;}
@@ -102,7 +109,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <section id="appView" class="hidden">
   
-  <!-- Вкладки навигации -->
   <div class="tabs-nav" id="tabsNav">
     <button class="tab-btn active" onclick="switchTab('main')">📊 Учёт и Смены</button>
     <button class="tab-btn" id="tabCatalogBtn" onclick="switchTab('catalog')">🧸 Каталог</button>
@@ -165,7 +171,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </section>
   </div>
 
-  <!-- ВКЛАДКА 3: НАСТРОЙКИ БЕЗОПАСНОСТИ -->
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
   <div id="tab-settings" class="tab-content hidden">
     <section class="card">
       <h2>Безопасность</h2>
@@ -221,7 +227,7 @@ const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// --- ЛОГИКА ТЕМ ---
+// --- ТЕМЫ ---
 function initTheme() {
   const theme = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', theme);
@@ -240,17 +246,11 @@ function updateThemeBtn(theme) {
 }
 initTheme();
 
-// --- ЛОГИКА ВКЛАДОК ---
+// --- ВКЛАДКИ ---
 function switchTab(tabId) {
-  // Скрываем все контенты
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-  // Убираем активный класс со всех кнопок
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-  
-  // Показываем нужный контент
   $('tab-' + tabId).classList.remove('hidden');
-  
-  // Подсвечиваем нужную кнопку (по индексу)
   if(tabId === 'main') document.querySelectorAll('.tab-btn')[0].classList.add('active');
   if(tabId === 'catalog') document.querySelectorAll('.tab-btn')[1].classList.add('active');
   if(tabId === 'settings') document.querySelectorAll('.tab-btn')[2].classList.add('active');
@@ -284,7 +284,6 @@ async function showApp(){
   $('topUser').classList.remove('hidden');
   $('userLabel').textContent=currentUser.name+(currentUser.role==='admin'?' · администратор':' · работник');
   
-  // Если это работник, прячем кнопку "Каталог"
   if(currentUser.role !== 'admin'){
     $('tabCatalogBtn').classList.add('hidden');
     $('workerPinBox').classList.add('hidden');
@@ -297,7 +296,7 @@ async function showApp(){
   $('entryItemsContainer').innerHTML='';
   addEntryRow();
   
-  switchTab('main'); // Всегда открываем главную вкладку при входе
+  switchTab('main'); 
   await refresh();
 }
 
@@ -314,7 +313,6 @@ async function refresh(){
     return `<div class="item"><div><strong>${esc(u.name)}</strong><small>${es.reduce((s,e)=>s+e.quantity,0)} шт. · ${es.length} смен</small></div><b>${money(es.reduce((s,e)=>s+e.total,0))}</b></div>`;
   }).join('');
 
-  // ГРУППИРОВКА ИСТОРИИ ПО СМЕНАМ
   const shiftsMap = {};
   entries.forEach(e => {
     const key = e.createdAt; 
@@ -363,19 +361,9 @@ async function refresh(){
   
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
   if(currentUser.role==='admin') renderProducts();
-  
-  document.querySelectorAll('.entry-product').forEach(sel => {
-    const val = sel.value;
-    sel.innerHTML = getProductsOptions(val);
-  });
 }
 
-function getProductsOptions(selectedId) {
-  if(!appData) return '';
-  const active = appData.products.filter(p => p.active);
-  if(active.length === 0) return '<option value="">Нет доступных изделий</option>';
-  return active.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.name)} — ${money(p.price)}/шт.</option>`).join('');
-}
+// --- ЛОГИКА ПОИСКА И ВЫПАДАЮЩЕГО СПИСКА ---
 
 function addEntryRow() {
   const container = $('entryItemsContainer');
@@ -384,9 +372,11 @@ function addEntryRow() {
   row.style.alignItems = 'flex-end';
   
   row.innerHTML = `
-    <div style="flex:2; min-width:140px;">
+    <div class="search-select-wrapper">
       <label style="font-size:11px; margin-bottom:4px;">Изделие</label>
-      <select class="entry-product">${getProductsOptions()}</select>
+      <input type="text" class="entry-search" placeholder="Поиск игрушки..." autocomplete="off" onfocus="showDropdown(this)" oninput="filterDropdown(this)">
+      <input type="hidden" class="entry-product-id">
+      <div class="dropdown-list hidden"></div>
     </div>
     <div style="flex:1; min-width:80px;">
       <label style="font-size:11px; margin-bottom:4px;">Кол-во</label>
@@ -395,16 +385,87 @@ function addEntryRow() {
     <button class="danger small" style="min-height:43px; margin-bottom:1px; padding:0 12px;" onclick="this.parentElement.remove()" title="Удалить строку">✕</button>
   `;
   container.appendChild(row);
+  populateDropdown(row);
 }
 
+function populateDropdown(row) {
+  const list = row.querySelector('.dropdown-list');
+  if (!appData || !appData.products) return;
+  const active = appData.products.filter(p => p.active);
+  
+  list.innerHTML = active.map(p => `
+    <div class="dropdown-item" data-id="${p.id}" data-name="${esc(p.name)}" onclick="selectProduct(this)">
+      ${esc(p.name)} <span style="color:var(--muted); font-size:12px;">${money(p.price)}/шт.</span>
+    </div>
+  `).join('') || '<div class="dropdown-item">Нет активных изделий</div>';
+}
+
+function showDropdown(input) {
+  document.querySelectorAll('.dropdown-list').forEach(el => el.classList.add('hidden'));
+  const row = input.closest('.entry-row');
+  const list = row.querySelector('.dropdown-list');
+  if (list) {
+    list.classList.remove('hidden');
+    populateDropdown(row); 
+    // Сброс фильтра при клике, чтобы показать все
+    list.querySelectorAll('.dropdown-item').forEach(item => item.style.display = 'block');
+  }
+}
+
+function filterDropdown(input) {
+  const filter = input.value.toLowerCase();
+  const row = input.closest('.entry-row');
+  const list = row.querySelector('.dropdown-list');
+  const items = list.querySelectorAll('.dropdown-item');
+  const hiddenIdInput = row.querySelector('.entry-product-id');
+  
+  hiddenIdInput.value = '';
+
+  items.forEach(item => {
+    const text = item.textContent.toLowerCase();
+    if (text.includes(filter)) {
+      item.style.display = 'block';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+function selectProduct(itemElement) {
+  const row = itemElement.closest('.entry-row');
+  const searchInput = row.querySelector('.entry-search');
+  const hiddenInput = row.querySelector('.entry-product-id');
+  const list = row.querySelector('.dropdown-list');
+  
+  searchInput.value = itemElement.getAttribute('data-name');
+  hiddenInput.value = itemElement.getAttribute('data-id');
+  list.classList.add('hidden');
+  
+  row.querySelector('.entry-qty').focus();
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.search-select-wrapper')) {
+    document.querySelectorAll('.dropdown-list').forEach(el => el.classList.add('hidden'));
+  }
+});
+
+// --- СОХРАНЕНИЕ СМЕНЫ ---
 async function addEntry(){
   $('entryMessage').textContent='';
   const rows = document.querySelectorAll('.entry-row');
   const items = [];
   
   rows.forEach(row => {
-    const productId = row.querySelector('.entry-product').value;
+    const productId = row.querySelector('.entry-product-id').value;
     const qty = row.querySelector('.entry-qty').value;
+    const searchVal = row.querySelector('.entry-search').value;
+    
+    if (searchVal && !productId) {
+       // Пользователь ввел текст, но не выбрал из списка
+       return;
+    }
+
     if (productId && qty) {
       items.push({ productId, quantity: qty });
     }
@@ -412,7 +473,7 @@ async function addEntry(){
 
   if (items.length === 0) {
     $('entryMessage').className='error';
-    $('entryMessage').textContent='Укажи хотя бы одно изделие и количество.';
+    $('entryMessage').textContent='Выбери игрушку из выпадающего списка и укажи количество.';
     return;
   }
 
@@ -448,6 +509,7 @@ async function deleteShift(createdAt){
   await refresh();
 }
 
+// --- КАТАЛОГ ---
 function renderProducts(){
   const products=appData.products;
   const active=products.filter(p=>p.active);
