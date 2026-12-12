@@ -7,7 +7,8 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 
-const IS_RAILWAY = !!process.env.RAILWAY_ENVIRONMENT;
+// Railway всегда передает PORT. Локально - нет.
+const IS_RAILWAY = !!process.env.PORT; 
 const DATA_DIR = IS_RAILWAY ? '/data' : path.join(ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'database.json');
 const UPLOAD_DIR = IS_RAILWAY ? '/data/uploads/toys' : path.join(ROOT, 'public', 'uploads', 'toys');
