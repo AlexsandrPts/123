@@ -42,8 +42,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .muted{color:var(--muted);font-size:13px}.error{color:#b42318;margin-top:10px;font-size:13px}.success{color:#167348;margin-top:10px;font-size:13px}
 .statgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat{background:var(--stat-bg);padding:15px;border-radius:12px;color:var(--stat-text)}.stat b{display:block;font-size:23px;margin-top:5px}.stat span{color:var(--muted);font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--table-border);vertical-align:middle}th{color:var(--th-text);font-weight:650}
-.tablewrap{overflow-x:auto}.pill{display:inline-block;background:#eef2ff;color:#344da4;border-radius:30px;padding:4px 8px;font-size:12px}
 .login{max-width:400px;margin:8vh auto}.hidden{display:none!important}.right{margin-left:auto}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--table-border)}
 .item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}
@@ -66,7 +64,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .photobuttons button{min-height:36px;padding:8px 12px;font-size:13px;white-space:nowrap}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
-@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}table{min-width:640px}.productgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.modal{padding:10px}}
+
+/* Стили для новой карточной истории смен */
+.shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg);}
+.shift-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;}
+.shift-items{display:flex;flex-direction:column;gap:8px;}
+.shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
+.shift-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;margin-top:12px;}
+.shift-total {font-size:20px;font-weight:700;color:#315bd6;}
+
+@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}.productgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px;}}
 </style>
 </head>
 <body>
@@ -103,16 +110,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
     <section class="card">
       <h2>Добавить смену</h2>
       
-      <!-- Контейнер для нескольких изделий -->
       <div id="entryItemsContainer"></div>
       <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить изделие</button>
       
       <div class="field"><label for="date">Дата смены</label><input id="date" type="date"></div>
       
-      <!-- Улучшенное поле комментария -->
       <div class="field">
         <label for="note" style="color:#315bd6;">Отчетность за смену / Комментарий</label>
-        <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену, какие были сложности или оставьте любой другой комментарий..."></textarea>
+        <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену..."></textarea>
       </div>
       
       <button onclick="addEntry()" style="width:100%;">Сохранить смену</button>
@@ -134,11 +139,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   </section>
 
   <section class="card">
-    <h2>История смен</h2>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Дата</th><th>Работник</th><th>Изделие</th><th>Штук</th><th>Цена</th><th>Заработок</th><th></th></tr></thead>
-      <tbody id="history"></tbody>
-    </table></div>
+    <h2>История смен (по дням)</h2>
+    <div id="historyList"></div>
     <p id="emptyHistory" class="muted hidden">Пока записей нет.</p>
   </section>
 
@@ -155,13 +157,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
         <h3>Задать PIN работнику</h3>
         <div class="field"><label>Новый PIN работника</label><input id="workerPin" type="password" inputmode="numeric" maxlength="8"></div>
         <button class="secondary" onclick="setWorkerPin()">Сохранить PIN работника</button>
-        <p class="muted">Сообщи новый PIN работнику лично.</p>
       </div>
     </div>
     <div id="securityMessage"></div>
   </section>
-
-  <p class="muted">Данные хранятся в базе на сервере. Регулярно делайте экспорт CSV для резервной копии.</p>
 </section>
 </main>
 
@@ -197,7 +196,6 @@ const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// --- ЛОГИКА ТЕМ (Тёмная / Светлая) ---
 function initTheme() {
   const theme = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', theme);
@@ -263,27 +261,62 @@ async function refresh(){
     const es=entries.filter(e=>e.userId===u.id);
     return `<div class="item"><div><strong>${esc(u.name)}</strong><small>${es.reduce((s,e)=>s+e.quantity,0)} шт. · ${es.length} смен</small></div><b>${money(es.reduce((s,e)=>s+e.total,0))}</b></div>`;
   }).join('');
-  
-  // Вывод истории с комментариями
-  $('history').innerHTML=entries.map(e=>{
-    const u=users.find(x=>x.id===e.userId);
-    const canDelete=currentUser.role==='admin'||e.userId===currentUser.id;
-    const meta=[];
-    if(e.packaging) meta.push('📦 '+esc(e.packaging));
-    if(e.fastening) meta.push('🔗 '+esc(e.fastening));
-    return `<tr>
-      <td style="white-space:nowrap;">${esc(e.date)}</td>
-      <td>${esc(u?.name||'—')}</td>
-      <td>
-        <div><b>${esc(e.productName)}</b></div>
-        ${meta.length?`<div class="entrymeta">${meta.join(' · ')}</div>`:''}
-        ${e.note ? `<div class="entrymeta" style="color:#315bd6; margin-top:5px; font-style:italic;">💬 ${esc(e.note)}</div>` : ''}
-      </td>
-      <td>${e.quantity}</td>
-      <td>${money(e.price)}</td>
-      <td><b>${money(e.total)}</b></td>
-      <td>${canDelete?`<button class="danger small" onclick="deleteEntry('${e.id}')">Удалить</button>`:''}</td>
-    </tr>`;
+
+  // ГРУППИРОВКА ИСТОРИИ ПО СМЕНАМ (createdAt)
+  const shiftsMap = {};
+  entries.forEach(e => {
+    const key = e.createdAt; // Ключ группировки — время сохранения
+    if (!shiftsMap[key]) {
+      shiftsMap[key] = { 
+        createdAt: key, 
+        date: e.date, 
+        userId: e.userId, 
+        note: e.note, 
+        items: [], 
+        totalMoney: 0, 
+        totalQty: 0 
+      };
+    }
+    shiftsMap[key].items.push(e);
+    shiftsMap[key].totalMoney += e.total;
+    shiftsMap[key].totalQty += e.quantity;
+  });
+
+  const shiftsArray = Object.values(shiftsMap).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+
+  // Вывод карточек смен
+  $('historyList').innerHTML = shiftsArray.map(s => {
+    const u = users.find(x=>x.id===s.userId);
+    const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
+    
+    const itemsHtml = s.items.map(i => `
+      <div class="shift-item">
+        <span>${esc(i.productName)} <span class="muted" style="font-size:12px;">(${i.quantity} шт. × ${money(i.price)})</span></span>
+        <b>${money(i.total)}</b>
+      </div>
+    `).join('');
+
+    return `
+      <div class="shift-card">
+        <div class="shift-header">
+          <div>
+            <div style="font-size:16px; font-weight:700;">${esc(s.date)} <span style="font-weight:400; font-size:14px; color:var(--muted);">— ${esc(u?.name || '—')}</span></div>
+            ${s.note ? `<div class="entrymeta" style="color:#315bd6; font-style:italic; margin-top:6px;">💬 ${esc(s.note)}</div>` : ''}
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-size:12px; color:var(--muted);">Выплата за смену</div>
+            <div class="shift-total">${money(s.totalMoney)}</div>
+          </div>
+        </div>
+        <div class="shift-items">
+          ${itemsHtml}
+        </div>
+        <div class="shift-footer">
+           <span class="muted">Всего изделий: <b>${s.totalQty} шт.</b></span>
+           ${canDelete ? `<button class="danger small" onclick="deleteShift('${s.createdAt}')">Удалить смену</button>` : ''}
+        </div>
+      </div>
+    `;
   }).join('');
   
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
@@ -359,6 +392,18 @@ async function addEntry(){
     $('entryMessage').className='error';
     $('entryMessage').textContent=e.message;
   }
+}
+
+async function deleteShift(createdAt){
+  if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)?')) return;
+  const entriesToDelete = appData.entries.filter(e => e.createdAt === createdAt);
+  
+  for (const e of entriesToDelete) {
+     if(currentUser.role==='admin' || e.userId === currentUser.id) {
+         await api('/api/entries/' + e.id, {method:'DELETE'});
+     }
+  }
+  await refresh();
 }
 
 function renderProducts(){
@@ -469,11 +514,6 @@ async function saveProduct(){
 
 async function toggleProduct(id,active){
   try{ await api('/api/products/'+id,{method:'PATCH',body:JSON.stringify({active})}); await refresh(); }catch(e){alert(e.message)}
-}
-
-async function deleteEntry(id){
-  if(!confirm('Удалить эту запись о смене?'))return;
-  try{await api('/api/entries/'+id,{method:'DELETE'});await refresh()}catch(e){alert(e.message)}
 }
 
 async function changePin(){
