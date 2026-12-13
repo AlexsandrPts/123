@@ -30,7 +30,6 @@ header{background:var(--header-bg);color:var(--header-text);padding:18px max(16p
 header h1{font-size:21px;margin:0}header small{color:#c6cede}
 main{max-width:1100px;margin:24px auto;padding:0 16px 50px}
 
-/* Вкладки */
 .tabs-nav{display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; border-bottom:2px solid var(--border); padding-bottom:12px;}
 .tab-btn{background:transparent; color:var(--muted); border:0; font-size:15px; font-weight:650; padding:8px 16px; border-radius:8px; cursor:pointer; transition:0.2s;}
 .tab-btn:hover{background:var(--btn-secondary-bg); color:var(--text);}
@@ -56,7 +55,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 /* Каталог */
 .productgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
 .productcard{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--product-bg);display:flex;flex-direction:column}
-.productphoto{aspect-ratio:1/1;background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;overflow:hidden}
+.productphoto{aspect-ratio:1/1;background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;overflow:hidden; position:relative;}
 .productphoto img{width:100%;height:100%;object-fit:cover;display:block}
 .productinfo{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .productname{font-weight:700;font-size:14px;line-height:1.3;word-break:break-word}
@@ -65,7 +64,28 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .productactions button{flex:1;min-width:0;padding:6px 8px;min-height:30px;font-size:12px}
 .pricebadge{font-weight:700;color:#315bd6;font-size:14px}
 
-/* Модальные окна */
+/* ПЕЧАТИ (Брак и Нет в наличии) */
+.stamp-defect {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg);
+    border: 3px solid #e11d48; color: #e11d48; font-size: 24px; font-weight: 900;
+    padding: 2px 10px; text-transform: uppercase; letter-spacing: 2px;
+    background: rgba(255,255,255,0.7); box-shadow: 0 0 10px rgba(225, 29, 72, 0.4);
+    z-index: 10; pointer-events: none; font-family: 'Impact', sans-serif;
+    /* Эффект потёртости */
+    mask-image: linear-gradient(45deg, rgba(0,0,0,1) 70%, rgba(0,0,0,0.6) 70%, rgba(0,0,0,1) 80%);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.5'/%3E%3C/svg%3E");
+}
+.stamp-out {
+    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.6);
+    display: flex; align-items: center; justify-content: center; z-index: 10; pointer-events: none;
+}
+.stamp-out span {
+    background: #e11d48; color: white; font-size: 14px; font-weight: 700;
+    padding: 6px 12px; border-radius: 6px; text-transform: uppercase; letter-spacing: 1px;
+}
+.picker-card.disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+
+/* Модалки */
 .modal{position:fixed;inset:0;background:#0f172acc;display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:100;overflow-y:auto}
 .modalbox{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:520px;width:100%;margin:auto;box-shadow:0 20px 50px #0f172a44}
 .modalbox.large{max-width:900px;}
@@ -86,7 +106,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .picker-card .productname { font-size: 12px; margin-bottom: 2px; }
 .picker-card .pricebadge { font-size: 12px; }
 
-/* Карточки смен (Трей) */
+/* Карточки смен */
 .shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg);}
 .shift-header{display:flex;justify-content:space-between;align-items:flex-start;}
 .shift-summary{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);}
@@ -123,7 +143,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <button class="tab-btn" onclick="switchTab('settings')">⚙️ Настройки</button>
   </div>
 
-  <!-- ВКЛАДКА 1: УЧЁТ И СМЕНЫ -->
   <div id="tab-main" class="tab-content">
     <div class="card">
       <div class="row">
@@ -164,22 +183,27 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </section>
   </div>
 
-  <!-- ВКЛАДКА 2: КАТАЛОГ ИЗДЕЛИЙ -->
   <div id="tab-catalog" class="tab-content hidden">
     <section class="card">
       <div class="row" style="margin-bottom:14px">
         <h2 style="margin:0">Каталог изделий</h2>
         <button class="right" onclick="openProductModal(null)">+ Добавить изделие</button>
       </div>
-      <div id="activeProducts" class="productgrid"></div>
-      <div id="inactiveWrap" class="hidden" style="margin-top:22px">
-        <h3>Отключённые изделия</h3>
+      <h3 style="color:#167348; margin-bottom:10px;">🟢 В наличии (Активные)</h3>
+      <div id="activeProducts" class="productgrid" style="margin-bottom:24px;"></div>
+      
+      <div id="defectWrap" class="hidden">
+        <h3 style="color:#e11d48; margin-bottom:10px;">🔴 Отложенные / Брак</h3>
+        <div id="defectProducts" class="productgrid" style="margin-bottom:24px;"></div>
+      </div>
+
+      <div id="inactiveWrap" class="hidden">
+        <h3 style="color:#64748b; margin-bottom:10px;">⚪ Отключённые</h3>
         <div id="inactiveProducts" class="productgrid"></div>
       </div>
     </section>
   </div>
 
-  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
   <div id="tab-settings" class="tab-content hidden">
     <section class="card">
       <h2>Безопасность</h2>
@@ -236,22 +260,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button class="secondary small" onclick="closeToyPicker()">✕ Закрыть</button>
     </div>
     <input type="text" id="pickerSearch" placeholder="Поиск по названию..." oninput="renderPickerList()" style="margin-bottom:16px;">
-    <div id="pickerGrid" class="picker-grid">
-      <!-- Сюда рендерятся карточки -->
-    </div>
+    <div id="pickerGrid" class="picker-grid"></div>
   </div>
 </div>
 
 <script>
 let currentUser=null, appData=null;
 let pendingPhotoDataUrl = undefined;
-let currentPickerRow = null; // Запоминаем строку, из которой открыли каталог
+let currentPickerRow = null;
 
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// --- ТЕМЫ ---
 function initTheme() {
   const theme = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', theme);
@@ -270,7 +291,6 @@ function updateThemeBtn(theme) {
 }
 initTheme();
 
-// --- ВКЛАДКИ ---
 function switchTab(tabId) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -350,18 +370,15 @@ async function refresh(){
 
   const shiftsArray = Object.values(shiftsMap).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
 
-  // РЕНДЕР ИСТОРИИ (СО СКРЫТИЕМ)
   $('historyList').innerHTML = shiftsArray.map(s => {
     const u = users.find(x=>x.id===s.userId);
     const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
     const firstItem = s.items[0];
     const otherCount = s.items.length - 1;
     
-    // Формируем строку-трей
     let summaryText = `${esc(firstItem.productName)} (${firstItem.quantity} шт.)`;
     if (otherCount > 0) summaryText += ` и еще ${otherCount} вид(ов)`;
 
-    // Генерируем полный список (скрытый по умолчанию)
     const fullListHtml = s.items.map(i => `
       <div class="shift-item">
         <span>${esc(i.productName)} <span class="muted" style="font-size:12px;">(${i.quantity} шт. × ${money(i.price)})</span></span>
@@ -405,7 +422,6 @@ async function refresh(){
   if(currentUser.role==='admin') renderProducts();
 }
 
-// Функция раскрытия/скрытия списка в истории
 function toggleShiftDetails(detailsId, btn) {
   const el = $(detailsId);
   if (el.classList.contains('hidden')) {
@@ -413,13 +429,10 @@ function toggleShiftDetails(detailsId, btn) {
     btn.textContent = 'Скрыть список ▲';
   } else {
     el.classList.add('hidden');
-    // Возвращаем текст "Показать все (N)"
     const count = el.querySelectorAll('.shift-item').length;
     btn.textContent = `Показать все (${count})`;
   }
 }
-
-// --- ДОБАВЛЕНИЕ СМЕНЫ ---
 
 function addEntryRow() {
   const container = $('entryItemsContainer');
@@ -445,7 +458,6 @@ function addEntryRow() {
   container.appendChild(row);
 }
 
-// Открытие модалки выбора игрушки
 function openToyPicker(inputElement) {
   currentPickerRow = inputElement.closest('.entry-row');
   $('pickerSearch').value = '';
@@ -459,7 +471,6 @@ function closeToyPicker() {
   currentPickerRow = null;
 }
 
-// Рендер карточек в модалке выбора
 function renderPickerList() {
   if (!appData || !appData.products) return;
   const search = $('pickerSearch').value.toLowerCase();
@@ -467,9 +478,15 @@ function renderPickerList() {
   
   $('pickerGrid').innerHTML = active.map(p => {
     const photoHtml = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
+    const isDefect = p.stockStatus === 'defect' || p.stockStatus === 'out_of_stock';
+    
+    let stamp = '';
+    if (p.stockStatus === 'defect') stamp = `<div class="stamp-defect">Брак</div>`;
+    if (p.stockStatus === 'out_of_stock') stamp = `<div class="stamp-out"><span>Нет в наличии</span></div>`;
+
     return `
-      <div class="picker-card" onclick="selectToyFromPicker('${p.id}', '${esc(p.name)}')">
-        <div class="productphoto">${photoHtml}</div>
+      <div class="picker-card ${isDefect ? 'disabled' : ''}" onclick="selectToyFromPicker('${p.id}', '${esc(p.name)}')">
+        <div class="productphoto">${photoHtml}${stamp}</div>
         <div class="productinfo">
           <div class="productname">${esc(p.name)}</div>
           <div class="pricebadge">${money(p.price)} / шт.</div>
@@ -481,6 +498,9 @@ function renderPickerList() {
 
 function selectToyFromPicker(id, name) {
   if (currentPickerRow) {
+    const p = appData.products.find(x => x.id === id);
+    if (p && (p.stockStatus === 'defect' || p.stockStatus === 'out_of_stock')) return; // Защита
+    
     currentPickerRow.querySelector('.entry-search').value = name;
     currentPickerRow.querySelector('.entry-product-id').value = id;
     currentPickerRow.querySelector('.entry-qty').focus();
@@ -543,33 +563,61 @@ async function deleteShift(createdAt){
   await refresh();
 }
 
-// --- КАТАЛОГ (АДМИН) ---
 function renderProducts(){
   const products=appData.products;
-  const active=products.filter(p=>p.active);
+  const active=products.filter(p=>p.active && (p.stockStatus === 'normal' || !p.stockStatus));
+  const defect=products.filter(p=>p.active && (p.stockStatus === 'defect' || p.stockStatus === 'out_of_stock'));
   const inactive=products.filter(p=>!p.active);
-  $('activeProducts').innerHTML=active.map(p=>productCard(p)).join('')||'<p class="muted">Активных изделий пока нет. Нажми «+ Добавить изделие».</p>';
+
+  $('activeProducts').innerHTML=active.map(p=>productCard(p)).join('')||'<p class="muted">Активных изделий пока нет.</p>';
+  
+  $('defectWrap').classList.toggle('hidden', defect.length === 0);
+  $('defectProducts').innerHTML=defect.map(p=>productCard(p)).join('');
+  
   $('inactiveWrap').classList.toggle('hidden',inactive.length===0);
   $('inactiveProducts').innerHTML=inactive.map(p=>productCard(p)).join('');
 }
 
 function productCard(p){
   const photoHtml = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
+  
+  let stamp = '';
+  if (p.stockStatus === 'defect') stamp = `<div class="stamp-defect">Брак</div>`;
+  if (p.stockStatus === 'out_of_stock') stamp = `<div class="stamp-out"><span>Нет в наличии</span></div>`;
+
   const meta=[];
   if(p.packaging) meta.push(`<span>📦 ${esc(p.packaging)}</span>`);
   if(p.fastening) meta.push(`<span>🔗 ${esc(p.fastening)}</span>`);
+  
   return `<div class="productcard">
-    <div class="productphoto">${photoHtml}</div>
+    <div class="productphoto">${photoHtml}${stamp}</div>
     <div class="productinfo">
       <div class="productname">${esc(p.name)}</div>
       <div class="pricebadge">${money(p.price)} / шт.</div>
       <div class="productmeta">${meta.join('')||'<span class="muted">упаковка и крепление не заданы</span>'}</div>
+      
+      <div style="display:flex; gap:4px; margin-top:8px;">
+        ${p.stockStatus === 'normal' || !p.stockStatus ? `
+          <button class="secondary small" style="color:#e11d48; border:1px solid #e11d48; background:transparent;" onclick="setStockStatus('${p.id}', 'defect')">Брак</button>
+          <button class="secondary small" style="color:#64748b;" onclick="setStockStatus('${p.id}', 'out_of_stock')">Нет</button>
+        ` : `
+          <button class="secondary small" style="color:#167348; border:1px solid #167348; background:transparent;" onclick="setStockStatus('${p.id}', 'normal')">Вернуть в строй</button>
+        `}
+      </div>
+
       <div class="productactions">
         <button class="secondary" onclick="openProductModal('${p.id}')">Изменить</button>
         <button class="secondary" onclick="toggleProduct('${p.id}',${!p.active})">${p.active?'Отключить':'Вернуть'}</button>
       </div>
     </div>
   </div>`;
+}
+
+async function setStockStatus(id, status) {
+  try {
+    await api('/api/products/'+id, { method:'PATCH', body: JSON.stringify({ stockStatus: status }) });
+    await refresh();
+  } catch(e) { alert(e.message); }
 }
 
 function openProductModal(id){
@@ -676,7 +724,6 @@ async function setWorkerPin(){
 
 function exportCsv(){location.href='/api/export.csv'}
 
-// Закрытие модалок по клику на фон
 $('productModal').addEventListener('click',e=>{ if(e.target === $('productModal')) closeProductModal(); });
 $('toyPickerModal').addEventListener('click',e=>{ if(e.target === $('toyPickerModal')) closeToyPicker(); });
 
