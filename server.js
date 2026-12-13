@@ -7,7 +7,6 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 
-// Railway всегда передает PORT. Локально - нет.
 const IS_RAILWAY = !!process.env.PORT; 
 const DATA_DIR = IS_RAILWAY ? '/data' : path.join(ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'database.json');
@@ -49,6 +48,7 @@ function migrateProducts(db) {
     if (p.photo === undefined) { p.photo = null; changed = true; }
     if (p.packaging === undefined) { p.packaging = ''; changed = true; }
     if (p.fastening === undefined) { p.fastening = ''; changed = true; }
+    if (p.stockStatus === undefined) { p.stockStatus = 'normal'; changed = true; }
   }
   return changed;
 }
@@ -165,7 +165,8 @@ app.get('/api/data', auth, (req, res) => {
   const users = db.users.map(safeUser);
   const products = db.products.map(p => ({
     id: p.id, name: p.name, price: p.price, active: p.active,
-    packaging: p.packaging || '', fastening: p.fastening || '', photo: p.photo || null
+    packaging: p.packaging || '', fastening: p.fastening || '', photo: p.photo || null,
+    stockStatus: p.stockStatus || 'normal'
   }));
   const entries = db.entries.slice().sort((a, b) =>
     b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt))
@@ -187,7 +188,7 @@ app.post('/api/products', auth, adminOnly, (req, res) => {
       try { photo = savePhotoFromDataUrl(req.body.photo); } catch (e) { return res.status(400).json({ error: e.message }); }
       if (photo === null) return res.status(400).json({ error: 'Некорректный формат фото.' });
     }
-    const product = { id: id(), name, price: Math.round(price * 100) / 100, packaging, fastening, photo, active: true };
+    const product = { id: id(), name, price: Math.round(price * 100) / 100, packaging, fastening, photo, active: true, stockStatus: 'normal' };
     db.products.push(product);
     saveDb();
     res.json({ product });
@@ -203,6 +204,7 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
     const active = req.body?.active === undefined ? product.active : Boolean(req.body.active);
     const packaging = req.body?.packaging === undefined ? product.packaging : String(req.body.packaging).trim().slice(0, 100);
     const fastening = req.body?.fastening === undefined ? product.fastening : String(req.body.fastening).trim().slice(0, 100);
+    const stockStatus = req.body?.stockStatus === undefined ? product.stockStatus : String(req.body.stockStatus);
     
     if (!name || name.length > 80 || !Number.isFinite(price) || price < 0 || price > 10000000) {
       return res.status(400).json({ error: 'Проверь название изделия и расценку.' });
@@ -216,7 +218,10 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
         if (newPhotoPath === null) return res.status(400).json({ error: 'Некорректный формат фото.' });
       }
     }
-    product.name = name; product.price = Math.round(price * 100) / 100; product.packaging = packaging; product.fastening = fastening; product.active = active;
+    product.name = name; product.price = Math.round(price * 100) / 100; 
+    product.packaging = packaging; product.fastening = fastening; product.active = active;
+    product.stockStatus = stockStatus;
+    
     if (newPhotoPath !== undefined) { deletePhotoIfLocal(product.photo); product.photo = newPhotoPath; }
     saveDb(); res.json({ product });
   } catch (e) { res.status(500).json({ error: 'Ошибка сервера: ' + e.message }); }
@@ -247,10 +252,11 @@ app.post('/api/entries', auth, (req, res) => {
 
   const newEntries = [];
   for (const item of items) {
-    const product = db.products.find(p => p.id === item.productId && p.active);
+    // Проверяем, что товар активен и НЕ в браке/отсутствует
+    const product = db.products.find(p => p.id === item.productId && p.active && (p.stockStatus === 'normal' || !p.stockStatus));
     const qty = Number(item.quantity);
 
-    if (!product) return res.status(400).json({ error: 'Выбрано недействительное изделие.' });
+    if (!product) return res.status(400).json({ error: 'Выбрано недействительное изделие или оно в браке.' });
     if (!Number.isInteger(qty) || qty < 1 || qty > 100000) {
       return res.status(400).json({ error: 'Количество должно быть целым числом от 1 до 100000.' });
     }
