@@ -30,7 +30,7 @@ header{background:var(--header-bg);color:var(--header-text);padding:18px max(16p
 header h1{font-size:21px;margin:0}header small{color:#c6cede}
 main{max-width:1100px;margin:24px auto;padding:0 16px 50px}
 
-/* Стили для вкладок */
+/* Вкладки */
 .tabs-nav{display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; border-bottom:2px solid var(--border); padding-bottom:12px;}
 .tab-btn{background:transparent; color:var(--muted); border:0; font-size:15px; font-weight:650; padding:8px 16px; border-radius:8px; cursor:pointer; transition:0.2s;}
 .tab-btn:hover{background:var(--btn-secondary-bg); color:var(--text);}
@@ -52,6 +52,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .login{max-width:400px;margin:8vh auto}.hidden{display:none!important}.right{margin-left:auto}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--table-border)}
 .item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}
+
+/* Каталог */
 .productgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
 .productcard{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--product-bg);display:flex;flex-direction:column}
 .productphoto{aspect-ratio:1/1;background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;overflow:hidden}
@@ -62,8 +64,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .productactions{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
 .productactions button{flex:1;min-width:0;padding:6px 8px;min-height:30px;font-size:12px}
 .pricebadge{font-weight:700;color:#315bd6;font-size:14px}
+
+/* Модальные окна */
 .modal{position:fixed;inset:0;background:#0f172acc;display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:100;overflow-y:auto}
 .modalbox{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:520px;width:100%;margin:auto;box-shadow:0 20px 50px #0f172a44}
+.modalbox.large{max-width:900px;}
 .photopicker{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .photopreview{width:100px;height:100px;border-radius:12px;background:var(--product-photo-bg);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;flex-shrink:0}
 .photopreview img{width:100%;height:100%;object-fit:cover}
@@ -72,22 +77,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
 
-/* Стили для кастомного поиска (выпадающего списка) */
-.search-select-wrapper { position: relative; flex: 2; min-width: 140px; }
-.dropdown-list { position: absolute; top: 100%; left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 9px; max-height: 200px; overflow-y: auto; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-top: 4px; }
-.dropdown-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--table-border); font-size: 14px; transition: 0.1s; }
-.dropdown-item:last-child { border-bottom: 0; }
-.dropdown-item:hover { background: var(--stat-bg); }
+/* Модалка выбора игрушки */
+.picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.picker-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform 0.1s, border-color 0.2s; background: var(--product-bg); }
+.picker-card:hover { border-color: #315bd6; transform: translateY(-2px); }
+.picker-card .productphoto { aspect-ratio: 1/1; }
+.picker-card .productinfo { padding: 8px; text-align: center; }
+.picker-card .productname { font-size: 12px; margin-bottom: 2px; }
+.picker-card .pricebadge { font-size: 12px; }
 
-/* Карточки смен */
+/* Карточки смен (Трей) */
 .shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg);}
-.shift-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;}
-.shift-items{display:flex;flex-direction:column;gap:8px;}
-.shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
-.shift-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;margin-top:12px;}
+.shift-header{display:flex;justify-content:space-between;align-items:flex-start;}
+.shift-summary{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);}
+.shift-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;}
 .shift-total {font-size:20px;font-weight:700;color:#315bd6;}
+.shift-details {margin-top:12px; border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px;}
+.shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
 
-@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}.productgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px;}.tabs-nav{gap:4px;padding-bottom:8px;}.tab-btn{padding:6px 12px;font-size:14px;}}
+@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}.productgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px;}.tabs-nav{gap:4px;padding-bottom:8px;}.tab-btn{padding:6px 12px;font-size:14px;}.picker-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }}
 </style>
 </head>
 <body>
@@ -133,7 +141,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <section class="card">
         <h2>Добавить смену</h2>
         <div id="entryItemsContainer"></div>
-        <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить изделие</button>
+        <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить еще изделие</button>
         <div class="field"><label for="date">Дата смены</label><input id="date" type="date"></div>
         <div class="field">
           <label for="note" style="color:#315bd6;">Отчетность за смену / Комментарий</label>
@@ -195,6 +203,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 </main>
 
+<!-- Модалка редактирования изделия -->
 <div id="productModal" class="modal hidden">
   <div class="modalbox">
     <h2 id="productModalTitle">Новое изделие</h2>
@@ -219,9 +228,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
+<!-- Модалка выбора игрушки (Каталог) -->
+<div id="toyPickerModal" class="modal hidden">
+  <div class="modalbox large">
+    <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+      <h2 style="margin:0;">Выберите игрушку</h2>
+      <button class="secondary small" onclick="closeToyPicker()">✕ Закрыть</button>
+    </div>
+    <input type="text" id="pickerSearch" placeholder="Поиск по названию..." oninput="renderPickerList()" style="margin-bottom:16px;">
+    <div id="pickerGrid" class="picker-grid">
+      <!-- Сюда рендерятся карточки -->
+    </div>
+  </div>
+</div>
+
 <script>
 let currentUser=null, appData=null;
 let pendingPhotoDataUrl = undefined;
+let currentPickerRow = null; // Запоминаем строку, из которой открыли каталог
 
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
@@ -326,15 +350,26 @@ async function refresh(){
 
   const shiftsArray = Object.values(shiftsMap).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
 
+  // РЕНДЕР ИСТОРИИ (СО СКРЫТИЕМ)
   $('historyList').innerHTML = shiftsArray.map(s => {
     const u = users.find(x=>x.id===s.userId);
     const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
-    const itemsHtml = s.items.map(i => `
+    const firstItem = s.items[0];
+    const otherCount = s.items.length - 1;
+    
+    // Формируем строку-трей
+    let summaryText = `${esc(firstItem.productName)} (${firstItem.quantity} шт.)`;
+    if (otherCount > 0) summaryText += ` и еще ${otherCount} вид(ов)`;
+
+    // Генерируем полный список (скрытый по умолчанию)
+    const fullListHtml = s.items.map(i => `
       <div class="shift-item">
         <span>${esc(i.productName)} <span class="muted" style="font-size:12px;">(${i.quantity} шт. × ${money(i.price)})</span></span>
         <b>${money(i.total)}</b>
       </div>
     `).join('');
+
+    const detailsId = 'details_' + s.createdAt.replace(/[^a-zA-Z0-9]/g, '');
 
     return `
       <div class="shift-card">
@@ -348,9 +383,16 @@ async function refresh(){
             <div class="shift-total">${money(s.totalMoney)}</div>
           </div>
         </div>
-        <div class="shift-items">
-          ${itemsHtml}
+
+        <div class="shift-summary">
+           <span style="font-size:14px;">📦 ${summaryText}</span>
+           ${otherCount > 0 ? `<button class="secondary small" onclick="toggleShiftDetails('${detailsId}', this)">Показать все (${s.items.length})</button>` : ''}
         </div>
+
+        <div id="${detailsId}" class="shift-details hidden">
+           ${fullListHtml}
+        </div>
+
         <div class="shift-footer">
            <span class="muted">Всего изделий: <b>${s.totalQty} шт.</b></span>
            ${canDelete ? `<button class="danger small" onclick="deleteShift('${s.createdAt}')">Удалить смену</button>` : ''}
@@ -363,7 +405,21 @@ async function refresh(){
   if(currentUser.role==='admin') renderProducts();
 }
 
-// --- ЛОГИКА ПОИСКА И ВЫПАДАЮЩЕГО СПИСКА ---
+// Функция раскрытия/скрытия списка в истории
+function toggleShiftDetails(detailsId, btn) {
+  const el = $(detailsId);
+  if (el.classList.contains('hidden')) {
+    el.classList.remove('hidden');
+    btn.textContent = 'Скрыть список ▲';
+  } else {
+    el.classList.add('hidden');
+    // Возвращаем текст "Показать все (N)"
+    const count = el.querySelectorAll('.shift-item').length;
+    btn.textContent = `Показать все (${count})`;
+  }
+}
+
+// --- ДОБАВЛЕНИЕ СМЕНЫ ---
 
 function addEntryRow() {
   const container = $('entryItemsContainer');
@@ -372,11 +428,13 @@ function addEntryRow() {
   row.style.alignItems = 'flex-end';
   
   row.innerHTML = `
-    <div class="search-select-wrapper">
+    <div style="flex:2; min-width:140px;">
       <label style="font-size:11px; margin-bottom:4px;">Изделие</label>
-      <input type="text" class="entry-search" placeholder="Поиск игрушки..." autocomplete="off" onfocus="showDropdown(this)" oninput="filterDropdown(this)">
-      <input type="hidden" class="entry-product-id">
-      <div class="dropdown-list hidden"></div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="entry-search" placeholder="Игрушка не выбрана" readonly style="background:var(--stat-bg); cursor:pointer;" onclick="openToyPicker(this)">
+        <input type="hidden" class="entry-product-id">
+        <button class="secondary" type="button" style="padding:0 15px;" onclick="openToyPicker(this.previousElementSibling.previousElementSibling)">🔍</button>
+      </div>
     </div>
     <div style="flex:1; min-width:80px;">
       <label style="font-size:11px; margin-bottom:4px;">Кол-во</label>
@@ -385,72 +443,51 @@ function addEntryRow() {
     <button class="danger small" style="min-height:43px; margin-bottom:1px; padding:0 12px;" onclick="this.parentElement.remove()" title="Удалить строку">✕</button>
   `;
   container.appendChild(row);
-  populateDropdown(row);
 }
 
-function populateDropdown(row) {
-  const list = row.querySelector('.dropdown-list');
+// Открытие модалки выбора игрушки
+function openToyPicker(inputElement) {
+  currentPickerRow = inputElement.closest('.entry-row');
+  $('pickerSearch').value = '';
+  renderPickerList();
+  $('toyPickerModal').classList.remove('hidden');
+  setTimeout(() => $('pickerSearch').focus(), 100);
+}
+
+function closeToyPicker() {
+  $('toyPickerModal').classList.add('hidden');
+  currentPickerRow = null;
+}
+
+// Рендер карточек в модалке выбора
+function renderPickerList() {
   if (!appData || !appData.products) return;
-  const active = appData.products.filter(p => p.active);
+  const search = $('pickerSearch').value.toLowerCase();
+  const active = appData.products.filter(p => p.active && p.name.toLowerCase().includes(search));
   
-  list.innerHTML = active.map(p => `
-    <div class="dropdown-item" data-id="${p.id}" data-name="${esc(p.name)}" onclick="selectProduct(this)">
-      ${esc(p.name)} <span style="color:var(--muted); font-size:12px;">${money(p.price)}/шт.</span>
-    </div>
-  `).join('') || '<div class="dropdown-item">Нет активных изделий</div>';
+  $('pickerGrid').innerHTML = active.map(p => {
+    const photoHtml = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
+    return `
+      <div class="picker-card" onclick="selectToyFromPicker('${p.id}', '${esc(p.name)}')">
+        <div class="productphoto">${photoHtml}</div>
+        <div class="productinfo">
+          <div class="productname">${esc(p.name)}</div>
+          <div class="pricebadge">${money(p.price)} / шт.</div>
+        </div>
+      </div>
+    `;
+  }).join('') || '<p class="muted" style="grid-column:1/-1; text-align:center;">Ничего не найдено.</p>';
 }
 
-function showDropdown(input) {
-  document.querySelectorAll('.dropdown-list').forEach(el => el.classList.add('hidden'));
-  const row = input.closest('.entry-row');
-  const list = row.querySelector('.dropdown-list');
-  if (list) {
-    list.classList.remove('hidden');
-    populateDropdown(row); 
-    // Сброс фильтра при клике, чтобы показать все
-    list.querySelectorAll('.dropdown-item').forEach(item => item.style.display = 'block');
+function selectToyFromPicker(id, name) {
+  if (currentPickerRow) {
+    currentPickerRow.querySelector('.entry-search').value = name;
+    currentPickerRow.querySelector('.entry-product-id').value = id;
+    currentPickerRow.querySelector('.entry-qty').focus();
+    closeToyPicker();
   }
 }
 
-function filterDropdown(input) {
-  const filter = input.value.toLowerCase();
-  const row = input.closest('.entry-row');
-  const list = row.querySelector('.dropdown-list');
-  const items = list.querySelectorAll('.dropdown-item');
-  const hiddenIdInput = row.querySelector('.entry-product-id');
-  
-  hiddenIdInput.value = '';
-
-  items.forEach(item => {
-    const text = item.textContent.toLowerCase();
-    if (text.includes(filter)) {
-      item.style.display = 'block';
-    } else {
-      item.style.display = 'none';
-    }
-  });
-}
-
-function selectProduct(itemElement) {
-  const row = itemElement.closest('.entry-row');
-  const searchInput = row.querySelector('.entry-search');
-  const hiddenInput = row.querySelector('.entry-product-id');
-  const list = row.querySelector('.dropdown-list');
-  
-  searchInput.value = itemElement.getAttribute('data-name');
-  hiddenInput.value = itemElement.getAttribute('data-id');
-  list.classList.add('hidden');
-  
-  row.querySelector('.entry-qty').focus();
-}
-
-document.addEventListener('click', function(e) {
-  if (!e.target.closest('.search-select-wrapper')) {
-    document.querySelectorAll('.dropdown-list').forEach(el => el.classList.add('hidden'));
-  }
-});
-
-// --- СОХРАНЕНИЕ СМЕНЫ ---
 async function addEntry(){
   $('entryMessage').textContent='';
   const rows = document.querySelectorAll('.entry-row');
@@ -461,10 +498,7 @@ async function addEntry(){
     const qty = row.querySelector('.entry-qty').value;
     const searchVal = row.querySelector('.entry-search').value;
     
-    if (searchVal && !productId) {
-       // Пользователь ввел текст, но не выбрал из списка
-       return;
-    }
+    if (searchVal && !productId) return;
 
     if (productId && qty) {
       items.push({ productId, quantity: qty });
@@ -473,7 +507,7 @@ async function addEntry(){
 
   if (items.length === 0) {
     $('entryMessage').className='error';
-    $('entryMessage').textContent='Выбери игрушку из выпадающего списка и укажи количество.';
+    $('entryMessage').textContent='Выбери хотя бы одну игрушку и укажи количество.';
     return;
   }
 
@@ -509,7 +543,7 @@ async function deleteShift(createdAt){
   await refresh();
 }
 
-// --- КАТАЛОГ ---
+// --- КАТАЛОГ (АДМИН) ---
 function renderProducts(){
   const products=appData.products;
   const active=products.filter(p=>p.active);
@@ -642,8 +676,16 @@ async function setWorkerPin(){
 
 function exportCsv(){location.href='/api/export.csv'}
 
+// Закрытие модалок по клику на фон
 $('productModal').addEventListener('click',e=>{ if(e.target === $('productModal')) closeProductModal(); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('productModal').classList.contains('hidden')) closeProductModal(); });
+$('toyPickerModal').addEventListener('click',e=>{ if(e.target === $('toyPickerModal')) closeToyPicker(); });
+
+document.addEventListener('keydown',e=>{ 
+  if(e.key==='Escape') {
+    if(!$('productModal').classList.contains('hidden')) closeProductModal();
+    if(!$('toyPickerModal').classList.contains('hidden')) closeToyPicker();
+  }
+});
 
 (async()=>{try{const r=await api('/api/me');currentUser=r.user;await showApp()}catch(e){}})();
 </script>
