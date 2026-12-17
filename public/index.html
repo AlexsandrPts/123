@@ -52,7 +52,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--table-border)}
 .item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}
 
-/* Каталог — картинка уменьшена на 25% */
+/* Каталог — картинка на 25% компактнее */
 .productgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
 .productcard{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--product-bg);display:flex;flex-direction:column}
 .productphoto{background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;padding:12px 0;overflow:hidden}
@@ -76,6 +76,37 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
 
+/* Живой предварительный расчёт ЗП */
+.live-salary-box {
+  background: var(--stat-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.live-salary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  margin: 4px 0;
+  color: var(--muted);
+  gap: 10px;
+}
+.live-salary-row b { color: var(--text); white-space: nowrap; }
+.live-salary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.live-salary-total .money { color: #315bd6; font-size: 20px; }
+.row-sum { font-size: 12px; font-weight: 700; color: #315bd6; min-width: 72px; text-align: right; white-space: nowrap; padding-bottom: 12px; }
+
 .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
 .picker-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform 0.1s, border-color 0.2s; background: var(--product-bg); }
 .picker-card:hover { border-color: #315bd6; transform: translateY(-2px); }
@@ -93,7 +124,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .shift-details {margin-top:12px; border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px;}
 .shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
 
-@media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.hide-mobile{display:none}.productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px;}.tabs-nav{gap:4px;padding-bottom:8px;}.tab-btn{padding:6px 12px;font-size:14px;}.picker-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }}
+@media(max-width:700px){
+  main{margin:14px auto}
+  .grid{grid-template-columns:1fr}
+  .statgrid{grid-template-columns:1fr 1fr}
+  .card{padding:16px}
+  header{padding:15px 16px}
+  header h1{font-size:18px}
+  .hide-mobile{display:none}
+  .productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+  .modal{padding:10px}
+  .shift-header{flex-direction:column;gap:10px;}
+  .tabs-nav{gap:4px;padding-bottom:8px;}
+  .tab-btn{padding:6px 12px;font-size:14px;}
+  .picker-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+}
 </style>
 </head>
 <body>
@@ -138,15 +183,35 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <h2>Добавить смену</h2>
         <div id="entryItemsContainer"></div>
         <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить еще изделие</button>
-        <div class="field"><label for="date">Дата смены</label><input id="date" type="date"></div>
+
+        <div class="field">
+          <label for="date">Дата смены</label>
+          <input id="date" type="date" onchange="recalculateLiveSalary(); saveDraft();">
+        </div>
+
+        <div class="live-salary-box">
+          <div class="live-salary-row">
+            <span>В текущей форме (черновик):</span>
+            <b id="liveFormSummary">0 шт. — 0 ₽</b>
+          </div>
+          <div class="live-salary-row">
+            <span>Уже сохранено за выбранную дату:</span>
+            <b id="liveSavedSummary">0 шт. — 0 ₽</b>
+          </div>
+          <div class="live-salary-total">
+            <span>Итого за день:</span>
+            <span class="money" id="liveDayTotal">0 ₽</span>
+          </div>
+        </div>
+
         <div class="field">
           <label for="note" style="color:#315bd6;">Отчетность за смену / Комментарий</label>
-          <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену..."></textarea>
+          <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену..." oninput="saveDraft()"></textarea>
         </div>
         <button onclick="addEntry()" style="width:100%;">Сохранить смену</button>
         <div id="entryMessage"></div>
       </section>
-      
+
       <section class="card">
         <h2>Заработок по людям</h2>
         <div id="peopleStats"></div>
@@ -196,7 +261,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 </main>
 
-<!-- Модалка редактирования изделия -->
 <div id="productModal" class="modal hidden">
   <div class="modalbox">
     <h2 id="productModalTitle">Новое изделие</h2>
@@ -211,7 +275,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
     <div class="field"><label for="editName">Название игрушки</label><input id="editName" maxlength="80" placeholder="Например, Гриб ч/б"></div>
     <div class="field"><label for="editPrice">Цена за штуку, ₽</label><input id="editPrice" type="number" min="0" step="0.01" placeholder="Например, 6"></div>
-    
+
     <div class="field">
       <label for="editPackaging">Вид упаковки (выбери из списка или напиши свою)</label>
       <input id="editPackaging" maxlength="100" list="packagingOptions" placeholder="Например, Коробка малая или Пакет 7×10">
@@ -245,7 +309,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
-<!-- Модалка выбора игрушки -->
 <div id="toyPickerModal" class="modal hidden">
   <div class="modalbox large">
     <div class="row" style="justify-content:space-between; margin-bottom:16px;">
@@ -320,7 +383,7 @@ async function showApp(){
   $('appView').classList.remove('hidden');
   $('topUser').classList.remove('hidden');
   $('userLabel').textContent=currentUser.name+(currentUser.role==='admin'?' · администратор':' · работник');
-  
+
   if(currentUser.role !== 'admin'){
     $('tabCatalogBtn').classList.add('hidden');
     $('workerPinBox').classList.add('hidden');
@@ -331,22 +394,42 @@ async function showApp(){
 
   $('date').value=new Date().toLocaleDateString('en-CA');
   $('entryItemsContainer').innerHTML='';
-  addEntryRow();
-  
-  switchTab('main'); 
+  $('note').value='';
+  addEntryRow('', '', true);
+
+  switchTab('main');
   await refresh();
+
+  // Восстановление черновика
+  const draftRaw = localStorage.getItem('toyDraft_' + currentUser.id);
+  if (draftRaw) {
+    try {
+      const draft = JSON.parse(draftRaw);
+      $('entryItemsContainer').innerHTML = '';
+      if (draft.date) $('date').value = draft.date;
+      if (draft.note) $('note').value = draft.note;
+      if (Array.isArray(draft.items) && draft.items.length > 0) {
+        draft.items.forEach(it => addEntryRow(it.productId, it.qty, true));
+      } else {
+        addEntryRow('', '', true);
+      }
+    } catch(e) {
+      addEntryRow('', '', true);
+    }
+  }
+  recalculateLiveSalary();
 }
 
 function updateDatalists() {
   if (!appData || !appData.products) return;
   const basePack = ['Коробка малая','Коробка большая','Пакет 7×10','Пакет 10×10','Пакет 7×11','Без упаковки'];
   const baseFast = ['Брелок','Цепочка','Карабин','Клипса','Без крепления'];
-  
+
   appData.products.forEach(p => {
     if (p.packaging && !basePack.includes(p.packaging)) basePack.push(p.packaging);
     if (p.fastening && !baseFast.includes(p.fastening)) baseFast.push(p.fastening);
   });
-  
+
   $('packagingOptions').innerHTML = basePack.map(v => `<option value="${esc(v)}">`).join('');
   $('fasteningOptions').innerHTML = baseFast.map(v => `<option value="${esc(v)}">`).join('');
 }
@@ -354,7 +437,7 @@ function updateDatalists() {
 async function refresh(){
   appData=await api('/api/data');
   const {users,products,entries}=appData;
-  
+
   updateDatalists();
 
   const qty=entries.reduce((s,e)=>s+e.quantity,0), total=entries.reduce((s,e)=>s+e.total,0);
@@ -368,7 +451,7 @@ async function refresh(){
 
   const shiftsMap = {};
   entries.forEach(e => {
-    const key = e.createdAt; 
+    const key = e.createdAt;
     if (!shiftsMap[key]) {
       shiftsMap[key] = { createdAt: key, date: e.date, userId: e.userId, note: e.note, items: [], totalMoney: 0, totalQty: 0 };
     }
@@ -384,7 +467,7 @@ async function refresh(){
     const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
     const firstItem = s.items[0];
     const otherCount = s.items.length - 1;
-    
+
     let summaryText = `${esc(firstItem.productName)} (${firstItem.quantity} шт.)`;
     if (otherCount > 0) summaryText += ` и еще ${otherCount} вид(ов)`;
 
@@ -426,9 +509,10 @@ async function refresh(){
       </div>
     `;
   }).join('');
-  
+
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
   if(currentUser.role==='admin') renderProducts();
+  recalculateLiveSalary();
 }
 
 function toggleShiftDetails(detailsId, btn) {
@@ -443,12 +527,12 @@ function toggleShiftDetails(detailsId, btn) {
   }
 }
 
-function addEntryRow() {
+function addEntryRow(productId = '', qty = '', skipDraft = false) {
   const container = $('entryItemsContainer');
   const row = document.createElement('div');
   row.className = 'row entry-row';
   row.style.alignItems = 'flex-end';
-  
+
   row.innerHTML = `
     <div style="flex:2; min-width:140px;">
       <label style="font-size:11px; margin-bottom:4px;">Изделие</label>
@@ -458,13 +542,101 @@ function addEntryRow() {
         <button class="secondary" type="button" style="padding:0 15px;" onclick="openToyPicker(this.previousElementSibling.previousElementSibling)">🔍</button>
       </div>
     </div>
-    <div style="flex:1; min-width:80px;">
+    <div style="flex:1; min-width:75px;">
       <label style="font-size:11px; margin-bottom:4px;">Кол-во</label>
       <input type="number" class="entry-qty" min="1" step="1" placeholder="Шт.">
     </div>
-    <button class="danger small" style="min-height:43px; margin-bottom:1px; padding:0 12px;" onclick="this.parentElement.remove()" title="Удалить строку">✕</button>
+    <div class="row-sum">—</div>
+    <button class="danger small" style="min-height:43px; margin-bottom:1px; padding:0 12px;" onclick="removeEntryRow(this)" title="Удалить строку">✕</button>
   `;
   container.appendChild(row);
+
+  const hiddenId = row.querySelector('.entry-product-id');
+  const searchInput = row.querySelector('.entry-search');
+  const qtyInput = row.querySelector('.entry-qty');
+
+  if (productId && appData && appData.products) {
+    const p = appData.products.find(x => x.id === productId);
+    if (p) {
+      hiddenId.value = p.id;
+      searchInput.value = p.name;
+    }
+  }
+  if (qty) qtyInput.value = qty;
+
+  qtyInput.addEventListener('input', () => {
+    recalculateLiveSalary();
+    saveDraft();
+  });
+
+  recalculateLiveSalary();
+  if (!skipDraft) saveDraft();
+}
+
+function removeEntryRow(btn) {
+  const row = btn.closest('.entry-row');
+  if (row) row.remove();
+  if (document.querySelectorAll('.entry-row').length === 0) {
+    addEntryRow('', '', true);
+  }
+  recalculateLiveSalary();
+  saveDraft();
+}
+
+function recalculateLiveSalary() {
+  if (!appData || !appData.products) return;
+  const selectedDate = $('date') ? $('date').value : '';
+
+  let formQty = 0;
+  let formSum = 0;
+
+  document.querySelectorAll('.entry-row').forEach(row => {
+    const pid = row.querySelector('.entry-product-id').value;
+    const qty = Number(row.querySelector('.entry-qty').value) || 0;
+    const sumEl = row.querySelector('.row-sum');
+    const product = appData.products.find(p => p.id === pid);
+
+    if (product && qty > 0) {
+      const rowTotal = product.price * qty;
+      formQty += qty;
+      formSum += rowTotal;
+      if (sumEl) sumEl.textContent = money(rowTotal);
+    } else {
+      if (sumEl) sumEl.textContent = '—';
+    }
+  });
+
+  const savedEntries = appData.entries.filter(e => e.date === selectedDate);
+  const savedQty = savedEntries.reduce((s,e)=>s+e.quantity, 0);
+  const savedSum = savedEntries.reduce((s,e)=>s+e.total, 0);
+
+  const elForm = $('liveFormSummary');
+  const elSaved = $('liveSavedSummary');
+  const elTotal = $('liveDayTotal');
+
+  if (elForm) elForm.textContent = `${formQty} шт. — ${money(formSum)}`;
+  if (elSaved) elSaved.textContent = `${savedQty} шт. — ${money(savedSum)}`;
+  if (elTotal) elTotal.textContent = money(savedSum + formSum);
+}
+
+function saveDraft() {
+  if (!currentUser || !$('date')) return;
+  const key = 'toyDraft_' + currentUser.id;
+  const date = $('date').value;
+  const note = $('note') ? $('note').value : '';
+  const items = [];
+
+  document.querySelectorAll('.entry-row').forEach(row => {
+    const productId = row.querySelector('.entry-product-id').value;
+    const qty = row.querySelector('.entry-qty').value;
+    if (productId || qty) items.push({ productId, qty });
+  });
+
+  if (items.length === 0 && !note) {
+    localStorage.removeItem(key);
+  } else {
+    localStorage.setItem(key, JSON.stringify({ date, note, items }));
+  }
 }
 
 function openToyPicker(inputElement) {
@@ -484,7 +656,7 @@ function renderPickerList() {
   if (!appData || !appData.products) return;
   const search = $('pickerSearch').value.toLowerCase();
   const active = appData.products.filter(p => p.active && p.name.toLowerCase().includes(search));
-  
+
   $('pickerGrid').innerHTML = active.map(p => {
     const photoHtml = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
     return `
@@ -504,6 +676,8 @@ function selectToyFromPicker(id, name) {
     currentPickerRow.querySelector('.entry-search').value = name;
     currentPickerRow.querySelector('.entry-product-id').value = id;
     currentPickerRow.querySelector('.entry-qty').focus();
+    recalculateLiveSalary();
+    saveDraft();
     closeToyPicker();
   }
 }
@@ -512,12 +686,12 @@ async function addEntry(){
   $('entryMessage').textContent='';
   const rows = document.querySelectorAll('.entry-row');
   const items = [];
-  
+
   rows.forEach(row => {
     const productId = row.querySelector('.entry-product-id').value;
     const qty = row.querySelector('.entry-qty').value;
     const searchVal = row.querySelector('.entry-search').value;
-    
+
     if (searchVal && !productId) return;
 
     if (productId && qty) {
@@ -537,11 +711,12 @@ async function addEntry(){
       date:$('date').value,
       note:$('note').value
     })});
-    
+
+    localStorage.removeItem('toyDraft_' + currentUser.id);
     $('entryItemsContainer').innerHTML = '';
-    addEntryRow();
     $('note').value='';
-    
+    addEntryRow('', '', true);
+
     $('entryMessage').className='success';
     $('entryMessage').textContent='Смена сохранена.';
     await refresh();
@@ -554,7 +729,7 @@ async function addEntry(){
 async function deleteShift(createdAt){
   if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)?')) return;
   const entriesToDelete = appData.entries.filter(e => e.createdAt === createdAt);
-  
+
   for (const e of entriesToDelete) {
      if(currentUser.role==='admin' || e.userId === currentUser.id) {
          await api('/api/entries/' + e.id, {method:'DELETE'});
