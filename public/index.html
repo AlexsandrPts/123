@@ -52,7 +52,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--table-border)}
 .item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}
 
-/* Каталог — картинка на 25% компактнее */
 .productgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
 .productcard{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--product-bg);display:flex;flex-direction:column}
 .productphoto{background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;padding:12px 0;overflow:hidden}
@@ -74,7 +73,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
 
-/* Менеджер нескольких фото */
 .photo-manager { margin-bottom: 14px; }
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-bottom: 8px; }
 .photo-tile { position: relative; aspect-ratio: 1/1; border-radius: 10px; overflow: hidden; border: 2px solid var(--border); background: var(--product-photo-bg); }
@@ -85,7 +83,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .photo-tile-btn { pointer-events: auto; border: 0; border-radius: 5px; padding: 3px 6px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(15,23,42,0.78); color: #fff; line-height: 1.1; }
 .photo-tile-btn.star { background: rgba(49,91,214,0.92); }
 
-/* Живой предварительный расчёт ЗП */
 .live-salary-box {
   background: var(--stat-bg);
   border: 1px solid var(--border);
@@ -237,9 +234,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <div id="tab-catalog" class="tab-content hidden">
     <section class="card">
-      <div class="row" style="margin-bottom:14px">
+      <div class="row" style="margin-bottom:14px; justify-content:space-between;">
         <h2 style="margin:0">Каталог изделий</h2>
-        <button class="right" onclick="openProductModal(null)">+ Добавить изделие</button>
+        <div class="row" style="gap:8px;">
+          <select id="catalogSort" onchange="renderProducts(); renderPickerList();" style="width:auto; min-height:38px; padding:6px 10px; font-size:13px;">
+            <option value="default">Сортировка: по умолчанию</option>
+            <option value="name_asc">Название: А → Я</option>
+            <option value="name_desc">Название: Я → А</option>
+            <option value="price_asc">Цена: сначала дешёвые</option>
+            <option value="price_desc">Цена: сначала дорогие</option>
+          </select>
+          <button onclick="openProductModal(null)">+ Добавить изделие</button>
+        </div>
       </div>
       <div id="activeProducts" class="productgrid"></div>
       <div id="inactiveWrap" class="hidden" style="margin-top:22px">
@@ -372,6 +378,22 @@ function getProductPhotos(p) {
   if (Array.isArray(p.photos) && p.photos.length) return p.photos.slice();
   if (p.photo) return [p.photo];
   return [];
+}
+
+function sortProductsList(list) {
+  const sortEl = $('catalogSort');
+  const mode = sortEl ? sortEl.value : 'default';
+  const arr = list.slice();
+  if (mode === 'name_asc') {
+    arr.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
+  } else if (mode === 'name_desc') {
+    arr.sort((a,b) => b.name.localeCompare(a.name, 'ru'));
+  } else if (mode === 'price_asc') {
+    arr.sort((a,b) => a.price - b.price || a.name.localeCompare(b.name, 'ru'));
+  } else if (mode === 'price_desc') {
+    arr.sort((a,b) => b.price - a.price || a.name.localeCompare(b.name, 'ru'));
+  }
+  return arr;
 }
 
 function initTheme() {
@@ -699,7 +721,7 @@ function closeToyPicker() {
 function renderPickerList() {
   if (!appData || !appData.products) return;
   const search = $('pickerSearch').value.toLowerCase();
-  const active = appData.products.filter(p => p.active && p.name.toLowerCase().includes(search));
+  const active = sortProductsList(appData.products.filter(p => p.active && p.name.toLowerCase().includes(search)));
 
   $('pickerGrid').innerHTML = active.map(p => {
     const cover = getProductCover(p);
@@ -786,8 +808,8 @@ async function deleteShift(createdAt){
 
 function renderProducts(){
   const products=appData.products;
-  const active=products.filter(p=>p.active);
-  const inactive=products.filter(p=>!p.active);
+  const active=sortProductsList(products.filter(p=>p.active));
+  const inactive=sortProductsList(products.filter(p=>!p.active));
   $('activeProducts').innerHTML=active.map(p=>productCard(p)).join('')||'<p class="muted">Активных изделий пока нет. Нажми «+ Добавить изделие».</p>';
   $('inactiveWrap').classList.toggle('hidden',inactive.length===0);
   $('inactiveProducts').innerHTML=inactive.map(p=>productCard(p)).join('');
@@ -816,7 +838,6 @@ function productCard(p){
   </div>`;
 }
 
-// --- МНОГО ФОТО В МОДАЛКЕ ТОВАРА ---
 function renderProductPhotos() {
   const grid = $('photoGrid');
   const countEl = $('photoCount');
@@ -988,7 +1009,6 @@ async function saveProduct(){
   }
 }
 
-// --- ПРОСМОТР ФОТО (ГАЛЕРЕЯ) ---
 function openGalleryForProduct(productId) {
   const p = appData && appData.products.find(x => x.id === productId);
   if (!p) return;
