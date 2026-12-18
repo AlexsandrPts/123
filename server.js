@@ -43,8 +43,26 @@ function defaultDb() {
   };
 }
 
-function migrateProducts(db) {
+function migrateData(db) {
   let changed = false;
+
+  if (!Array.isArray(db.users) || db.users.length < 2) {
+    const def = defaultDb().users;
+    for (const du of def) {
+      if (!db.users.some(u => u.id === du.id || u.role === du.role)) {
+        db.users.push(du);
+        changed = true;
+      }
+    }
+  }
+
+  for (const u of db.users) {
+    if (!u.pin || !u.pin.salt || !u.pin.hash) {
+      u.pin = hashPin(u.role === 'admin' ? '2468' : '1357');
+      changed = true;
+    }
+  }
+
   for (const p of db.products) {
     if (!Array.isArray(p.photos)) {
       p.photos = p.photo ? [p.photo] : [];
@@ -80,8 +98,8 @@ function loadDb() {
     process.exit(1);
   }
   db.users ||= []; db.products ||= []; db.entries ||= [];
-  const needsMigration = migrateProducts(db);
-  if (needsMigration) {
+  const changed = migrateData(db);
+  if (changed) {
     try {
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const backupFile = path.join(DATA_DIR, `database.backup-${stamp}.json`);
@@ -215,6 +233,7 @@ app.post('/api/login', (req, res) => {
   res.setHeader('Set-Cookie', `toy_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL / 1000}`);
   res.json({ user: safeUser(user) });
 });
+
 app.post('/api/logout', auth, (req, res) => {
   sessions.delete(req.token);
   res.setHeader('Set-Cookie', 'toy_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
