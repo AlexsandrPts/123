@@ -39,7 +39,8 @@ function defaultDb() {
       { id: 'worker', name: 'Работник', role: 'worker', pin: hashPin('1357') }
     ],
     products: [],
-    entries: []
+    entries: [],
+    deposits: []
   };
 }
 
@@ -89,6 +90,11 @@ function migrateData(db) {
     }
   }
 
+  if (!Array.isArray(db.deposits)) {
+    db.deposits = [];
+    changed = true;
+  }
+
   return changed;
 }
 
@@ -105,7 +111,7 @@ function loadDb() {
     console.error('Не удалось прочитать database.json:', e.message);
     process.exit(1);
   }
-  db.users ||= []; db.products ||= []; db.entries ||= [];
+  db.users ||= []; db.products ||= []; db.entries ||= []; db.deposits ||= [];
   const changed = migrateData(db);
   if (changed) {
     try {
@@ -265,7 +271,10 @@ app.get('/api/data', auth, (req, res) => {
   const entries = db.entries.slice().sort((a, b) =>
     b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt))
   );
-  res.json({ users, products, entries, currentUser: safeUser(req.user) });
+  const deposits = (db.deposits || []).slice().sort((a, b) =>
+    String(b.createdAt).localeCompare(String(a.createdAt))
+  );
+  res.json({ users, products, entries, deposits, currentUser: safeUser(req.user) });
 });
 
 app.post('/api/products', auth, adminOnly, (req, res) => {
@@ -442,6 +451,42 @@ app.patch('/api/shifts/payment', auth, adminOnly, (req, res) => {
   if (count === 0) return res.status(404).json({ error: 'Смена не найдена.' });
   saveDb();
   res.json({ ok: true, paid, updated: count });
+});
+
+app.post('/api/deposits', auth, adminOnly, (req, res) => {
+  try {
+    const amount = Number(req.body?.amount);
+    const note = String(req.body?.note || '').trim().slice(0, 250);
+    const date = String(req.body?.date || new Date().toLocaleDateString('en-CA'));
+
+    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000000) {
+      return res.status(400).json({ error: 'Введи корректную сумму (можно минус для списания).' });
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+      return res.status(400).json({ error: 'Укажи корректную дату.' });
+    }
+
+    const deposit = {
+      id: id(),
+      amount: Math.round(amount * 100) / 100,
+      note,
+      date,
+      createdAt: new Date().toISOString()
+    };
+    db.deposits.push(deposit);
+    saveDb();
+    res.json({ deposit });
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
+  }
+});
+
+app.delete('/api/deposits/:id', auth, adminOnly, (req, res) => {
+  const exists = db.deposits.some(d => d.id === req.params.id);
+  if (!exists) return res.status(404).json({ error: 'Запись депозита не найдена.' });
+  db.deposits = db.deposits.filter(d => d.id !== req.params.id);
+  saveDb();
+  res.json({ ok: true });
 });
 
 app.delete('/api/entries/:id', auth, (req, res) => {
