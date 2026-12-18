@@ -40,7 +40,8 @@ function defaultDb() {
     ],
     products: [],
     entries: [],
-    deposits: []
+    deposits: [],
+    warehouse: []
   };
 }
 
@@ -93,6 +94,15 @@ function migrateData(db) {
     changed = true;
   }
 
+  if (!Array.isArray(db.warehouse)) {
+    db.warehouse = [];
+    changed = true;
+  }
+  for (const w of db.warehouse) {
+    if (w.quantity === undefined) { w.quantity = 0; changed = true; }
+    if (w.minQty === undefined) { w.minQty = 10; changed = true; }
+  }
+
   return changed;
 }
 
@@ -109,7 +119,7 @@ function loadDb() {
     console.error('Не удалось прочитать database.json:', e.message);
     process.exit(1);
   }
-  db.users ||= []; db.products ||= []; db.entries ||= []; db.deposits ||= [];
+  db.users ||= []; db.products ||= []; db.entries ||= []; db.deposits ||= []; db.warehouse ||= [];
   const changed = migrateData(db);
   if (changed) {
     try {
@@ -234,6 +244,17 @@ function processPhotosInput(photosInput, coverIndexInput, coverPhotoInput) {
   return { photos: finalPhotos, photo: finalCover, newlySaved };
 }
 
+function adjustWarehouseByName(name, delta) {
+  if (!name || typeof name !== 'string') return;
+  const key = name.trim().toLowerCase();
+  if (!key) return;
+  for (const w of db.warehouse) {
+    if (String(w.name || '').trim().toLowerCase() === key) {
+      w.quantity = Math.round(((Number(w.quantity) || 0) + delta) * 100) / 100;
+    }
+  }
+}
+
 app.get('/api/status', (req, res) => res.json({ ok: true, app: 'Учёт игрушек' }));
 
 app.post('/api/login', (req, res) => {
@@ -272,7 +293,8 @@ app.get('/api/data', auth, (req, res) => {
   const deposits = (db.deposits || []).slice().sort((a, b) =>
     String(b.createdAt).localeCompare(String(a.createdAt))
   );
-  res.json({ users, products, entries, deposits, currentUser: safeUser(req.user) });
+  const warehouse = (db.warehouse || []).slice();
+  res.json({ users, products, entries, deposits, warehouse, currentUser: safeUser(req.user) });
 });
 
 app.post('/api/products', auth, adminOnly, (req, res) => {
@@ -427,7 +449,13 @@ app.post('/api/entries', auth, (req, res) => {
       date, note, createdAt
     });
   }
+
   db.entries.push(...newEntries);
+  for (const e of newEntries) {
+    if (e.packaging) adjustWarehouseByName(e.packaging, -e.quantity);
+    if (e.fastening) adjustWarehouseByName(e.fastening, -e.quantity);
+  }
+
   saveDb();
   res.json({ entries: newEntries });
 });
@@ -468,12 +496,78 @@ app.delete('/api/deposits/:id', auth, adminOnly, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/warehouse', auth, adminOnly, (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim().slice(0, 100);
+    const quantity = Number(req.body?.quantity);
+    const minQty = req.body?.minQty === undefined ? 10 : Number(req.body.minQty);
+
+    if (!name) return res.status(400).json({ error: 'Укажи название расходника.' });
+    if (!Number.isFinite(quantity)) return res.status(400).json({ error: 'Укажи корректное количество.' });
+    if (!Number.isFinite(minQty) || minQty < 0) return res.status(400).json({ error: 'Укажи корректный порог "заканчивается".' });
+
+    const exists = db.warehouse.some(w => String(w.name || '').trim().toLowerCase() === name.toLowerCase());
+    if (exists) return res.status(400).json({ error: 'Такой расходник уже есть на складе. Отредактируй его количество.' });
+
+    const item = {
+      id: id(),
+      name,
+      quantity: Math.round(quantity * 100) / 100,
+      minQty: Math.round(minQty * 100) / 100,
+      createdAt: new Date().toISOString()
+    };
+    db.warehouse.push(item);
+    saveDb();
+    res.json({ item });
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
+  }
+});
+
+app.patch('/api/warehouse/:id', auth, adminOnly, (req, res) => {
+  try {
+    const item = db.warehouse.find(w => w.id === req.params.id);
+    if (!item) return res.status(404).json({ error: 'Расходник не найден.' });
+
+    const name = req.body?.name === undefined ? item.name : String(req.body.name).trim().slice(0, 100);
+    const quantity = req.body?.quantity === undefined ? item.quantity : Number(req.body.quantity);
+    const minQty = req.body?.minQty === undefined ? item.minQty : Number(req.body.minQty);
+
+    if (!name) return res.status(400).json({ error: 'Укажи название расходника.' });
+    if (!Number.isFinite(quantity)) return res.status(400).json({ error: 'Укажи корректное количество.' });
+    if (!Number.isFinite(minQty) || minQty < 0) return res.status(400).json({ error: 'Укажи корректный порог.' });
+
+    const dup = db.warehouse.some(w => w.id !== item.id && String(w.name || '').trim().toLowerCase() === name.toLowerCase());
+    if (dup) return res.status(400).json({ error: 'Расходник с таким названием уже есть.' });
+
+    item.name = name;
+    item.quantity = Math.round(quantity * 100) / 100;
+    item.minQty = Math.round(minQty * 100) / 100;
+    saveDb();
+    res.json({ item });
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
+  }
+});
+
+app.delete('/api/warehouse/:id', auth, adminOnly, (req, res) => {
+  const exists = db.warehouse.some(w => w.id === req.params.id);
+  if (!exists) return res.status(404).json({ error: 'Расходник не найден.' });
+  db.warehouse = db.warehouse.filter(w => w.id !== req.params.id);
+  saveDb();
+  res.json({ ok: true });
+});
+
 app.delete('/api/entries/:id', auth, (req, res) => {
   const entry = db.entries.find(e => e.id === req.params.id);
   if (!entry) return res.status(404).json({ error: 'Запись не найдена.' });
   if (req.user.role !== 'admin' && entry.userId !== req.user.id) {
     return res.status(403).json({ error: 'Можно удалять только свои записи.' });
   }
+
+  if (entry.packaging) adjustWarehouseByName(entry.packaging, entry.quantity);
+  if (entry.fastening) adjustWarehouseByName(entry.fastening, entry.quantity);
+
   db.entries = db.entries.filter(e => e.id !== req.params.id);
   saveDb(); res.json({ ok: true });
 });
