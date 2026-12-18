@@ -13,6 +13,7 @@ const DB_FILE = path.join(DATA_DIR, 'database.json');
 const UPLOAD_DIR = IS_RAILWAY ? '/data/uploads/toys' : path.join(ROOT, 'public', 'uploads', 'toys');
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+const MAX_PHOTOS = 10;
 
 try {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -45,7 +46,19 @@ function defaultDb() {
 function migrateProducts(db) {
   let changed = false;
   for (const p of db.products) {
+    if (!Array.isArray(p.photos)) {
+      p.photos = p.photo ? [p.photo] : [];
+      changed = true;
+    }
     if (p.photo === undefined) { p.photo = null; changed = true; }
+    if (p.photo && !p.photos.includes(p.photo)) {
+      p.photos.unshift(p.photo);
+      changed = true;
+    }
+    if (!p.photo && p.photos.length > 0) {
+      p.photo = p.photos[0];
+      changed = true;
+    }
     if (p.packaging === undefined) { p.packaging = ''; changed = true; }
     if (p.fastening === undefined) { p.fastening = ''; changed = true; }
     if ('stockStatus' in p) { delete p.stockStatus; changed = true; }
@@ -69,6 +82,11 @@ function loadDb() {
   db.users ||= []; db.products ||= []; db.entries ||= [];
   const needsMigration = migrateProducts(db);
   if (needsMigration) {
+    try {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const backupFile = path.join(DATA_DIR, `database.backup-${stamp}.json`);
+      fs.copyFileSync(DB_FILE, backupFile);
+    } catch (e) {}
     fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
   }
   return db;
@@ -89,7 +107,7 @@ function cleanSessions() {
 }
 setInterval(cleanSessions, 60 * 60 * 1000).unref();
 
-app.use(express.json({ limit: '16mb' }));
+app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(ROOT, 'public')));
 app.use('/uploads/toys', express.static(UPLOAD_DIR));
 
@@ -130,12 +148,60 @@ function savePhotoFromDataUrl(dataUrl) {
   fs.writeFileSync(path.join(UPLOAD_DIR, filename), buf);
   return `/uploads/toys/${filename}`;
 }
+
 function deletePhotoIfLocal(photoPath) {
   if (!photoPath || typeof photoPath !== 'string') return;
-  if (!photoPath.startsWith('/uploads/toys/')) return;
+  if (!/^\/uploads\/toys\/[A-Za-z0-9._-]+$/.test(photoPath)) return;
   const filename = path.basename(photoPath);
   const filepath = path.join(UPLOAD_DIR, filename);
   try { if (fs.existsSync(filepath)) fs.unlinkSync(filepath); } catch (e) {}
+}
+
+function processPhotosInput(photosInput, coverIndexInput, coverPhotoInput) {
+  if (!Array.isArray(photosInput)) {
+    return { error: 'Некорректный список фотографий.' };
+  }
+  if (photosInput.length > MAX_PHOTOS) {
+    return { error: `Можно прикрепить не больше ${MAX_PHOTOS} фото к одной игрушке.` };
+  }
+  const finalPhotos = [];
+  const newlySaved = [];
+  try {
+    for (const item of photosInput) {
+      if (typeof item !== 'string' || !item) {
+        return { error: 'Некорректный элемент списка фото.' };
+      }
+      if (/^\/uploads\/toys\/[A-Za-z0-9._-]+$/.test(item)) {
+        finalPhotos.push(item);
+      } else if (/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(item)) {
+        const saved = savePhotoFromDataUrl(item);
+        if (!saved) return { error: 'Некорректный формат фото.' };
+        finalPhotos.push(saved);
+        newlySaved.push(saved);
+      } else {
+        return { error: 'Некорректный формат ссылки на фото.' };
+      }
+    }
+  } catch (e) {
+    for (const f of newlySaved) deletePhotoIfLocal(f);
+    return { error: e.message || 'Ошибка сохранения фото.' };
+  }
+
+  let finalCover = null;
+  if (finalPhotos.length > 0) {
+    const ci = Number(coverIndexInput);
+    if (coverIndexInput !== undefined && coverIndexInput !== null && Number.isInteger(ci) && ci >= 0 && ci < finalPhotos.length) {
+      finalCover = finalPhotos[ci];
+    } else if (typeof coverPhotoInput === 'string') {
+      const idx = photosInput.indexOf(coverPhotoInput);
+      if (idx >= 0 && idx < finalPhotos.length) finalCover = finalPhotos[idx];
+      else if (finalPhotos.includes(coverPhotoInput)) finalCover = coverPhotoInput;
+      else finalCover = finalPhotos[0];
+    } else {
+      finalCover = finalPhotos[0];
+    }
+  }
+  return { photos: finalPhotos, photo: finalCover, newlySaved };
 }
 
 app.get('/api/status', (req, res) => res.json({ ok: true, app: 'Учёт игрушек' }));
@@ -158,10 +224,17 @@ app.get('/api/me', auth, (req, res) => res.json({ user: safeUser(req.user) }));
 
 app.get('/api/data', auth, (req, res) => {
   const users = db.users.map(safeUser);
-  const products = db.products.map(p => ({
-    id: p.id, name: p.name, price: p.price, active: p.active,
-    packaging: p.packaging || '', fastening: p.fastening || '', photo: p.photo || null
-  }));
+  const products = db.products.map(p => {
+    const photos = Array.isArray(p.photos) && p.photos.length
+      ? p.photos
+      : (p.photo ? [p.photo] : []);
+    const cover = p.photo || photos[0] || null;
+    return {
+      id: p.id, name: p.name, price: p.price, active: p.active,
+      packaging: p.packaging || '', fastening: p.fastening || '',
+      photos, photo: cover
+    };
+  });
   const entries = db.entries.slice().sort((a, b) =>
     b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt))
   );
@@ -177,12 +250,25 @@ app.post('/api/products', auth, adminOnly, (req, res) => {
     if (!name || name.length > 80 || !Number.isFinite(price) || price < 0 || price > 10000000) {
       return res.status(400).json({ error: 'Проверь название изделия и расценку.' });
     }
-    let photo = null;
-    if (req.body?.photo) {
-      try { photo = savePhotoFromDataUrl(req.body.photo); } catch (e) { return res.status(400).json({ error: e.message }); }
-      if (photo === null) return res.status(400).json({ error: 'Некорректный формат фото.' });
+
+    let photosInput = [];
+    if (Array.isArray(req.body?.photos)) {
+      photosInput = req.body.photos;
+    } else if (req.body?.photo) {
+      photosInput = [req.body.photo];
     }
-    const product = { id: id(), name, price: Math.round(price * 100) / 100, packaging, fastening, photo, active: true };
+
+    const proc = processPhotosInput(photosInput, req.body?.coverIndex, req.body?.coverPhoto);
+    if (proc.error) return res.status(400).json({ error: proc.error });
+
+    const product = {
+      id: id(), name,
+      price: Math.round(price * 100) / 100,
+      packaging, fastening,
+      photos: proc.photos,
+      photo: proc.photo,
+      active: true
+    };
     db.products.push(product);
     saveDb();
     res.json({ product });
@@ -193,6 +279,7 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
   try {
     const product = db.products.find(p => p.id === req.params.id);
     if (!product) return res.status(404).json({ error: 'Изделие не найдено.' });
+
     const name = String(req.body?.name ?? product.name).trim();
     const price = Number(req.body?.price ?? product.price);
     const active = req.body?.active === undefined ? product.active : Boolean(req.body.active);
@@ -202,22 +289,60 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
     if (!name || name.length > 80 || !Number.isFinite(price) || price < 0 || price > 10000000) {
       return res.status(400).json({ error: 'Проверь название изделия и расценку.' });
     }
-    let newPhotoPath = undefined;
-    if (req.body?.photo !== undefined) {
+
+    const oldPhotos = Array.isArray(product.photos) && product.photos.length
+      ? product.photos.slice()
+      : (product.photo ? [product.photo] : []);
+
+    let finalPhotos = oldPhotos;
+    let finalCover = product.photo || oldPhotos[0] || null;
+    let photosChanged = false;
+
+    if (Array.isArray(req.body?.photos)) {
+      const proc = processPhotosInput(req.body.photos, req.body?.coverIndex, req.body?.coverPhoto);
+      if (proc.error) return res.status(400).json({ error: proc.error });
+      finalPhotos = proc.photos;
+      finalCover = proc.photo;
+      photosChanged = true;
+    } else if (req.body?.photo !== undefined) {
       if (req.body.photo === null || req.body.photo === '') {
-        newPhotoPath = null;
+        finalPhotos = [];
+        finalCover = null;
       } else {
-        try { newPhotoPath = savePhotoFromDataUrl(req.body.photo); } catch (e) { return res.status(400).json({ error: e.message }); }
-        if (newPhotoPath === null) return res.status(400).json({ error: 'Некорректный формат фото.' });
+        const proc = processPhotosInput([req.body.photo], 0, null);
+        if (proc.error) return res.status(400).json({ error: proc.error });
+        finalPhotos = proc.photos;
+        finalCover = proc.photo;
+      }
+      photosChanged = true;
+    } else if (req.body?.coverIndex !== undefined || req.body?.coverPhoto !== undefined) {
+      if (finalPhotos.length > 0) {
+        const ci = Number(req.body.coverIndex);
+        if (req.body.coverIndex !== undefined && req.body.coverIndex !== null && Number.isInteger(ci) && ci >= 0 && ci < finalPhotos.length) {
+          finalCover = finalPhotos[ci];
+        } else if (typeof req.body.coverPhoto === 'string' && finalPhotos.includes(req.body.coverPhoto)) {
+          finalCover = req.body.coverPhoto;
+        }
       }
     }
+
+    if (photosChanged) {
+      const newSet = new Set(finalPhotos);
+      for (const oldUrl of oldPhotos) {
+        if (!newSet.has(oldUrl)) deletePhotoIfLocal(oldUrl);
+      }
+    }
+
     product.name = name;
     product.price = Math.round(price * 100) / 100;
     product.packaging = packaging;
     product.fastening = fastening;
     product.active = active;
-    if (newPhotoPath !== undefined) { deletePhotoIfLocal(product.photo); product.photo = newPhotoPath; }
-    saveDb(); res.json({ product });
+    product.photos = finalPhotos;
+    product.photo = finalCover;
+
+    saveDb();
+    res.json({ product });
   } catch (e) { res.status(500).json({ error: 'Ошибка сервера: ' + e.message }); }
 });
 
@@ -226,9 +351,15 @@ app.delete('/api/products/:id', auth, adminOnly, (req, res) => {
   if (used) return res.status(400).json({ error: 'Это изделие уже есть в истории. Отключи его вместо удаления.' });
   const product = db.products.find(p => p.id === req.params.id);
   if (!product) return res.status(404).json({ error: 'Изделие не найдено.' });
-  deletePhotoIfLocal(product.photo);
+
+  const photosToDelete = Array.isArray(product.photos) && product.photos.length
+    ? product.photos
+    : (product.photo ? [product.photo] : []);
+  for (const ph of photosToDelete) deletePhotoIfLocal(ph);
+
   db.products = db.products.filter(p => p.id !== req.params.id);
-  saveDb(); res.json({ ok: true });
+  saveDb();
+  res.json({ ok: true });
 });
 
 app.post('/api/entries', auth, (req, res) => {
