@@ -122,65 +122,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .picker-card .productname { font-size: 12px; margin-bottom: 2px; }
 .picker-card .pricebadge { font-size: 12px; }
 
-.shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg); transition: border-color 0.2s;}
-.shift-card.unpaid-card { border-left: 5px solid #e11d48; }
-.shift-card.paid-card { border-left: 5px solid #167348; }
+.shift-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--stat-bg);}
 .shift-header{display:flex;justify-content:space-between;align-items:flex-start;}
 .shift-summary{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);}
 .shift-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px; gap:10px; flex-wrap:wrap;}
 .shift-total {font-size:20px;font-weight:700;color:#315bd6;}
 .shift-details {margin-top:12px; border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px;}
 .shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
-
-.pay-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  user-select: none;
-  border: 1px solid transparent;
-  transition: 0.2s;
-}
-.pay-toggle input[type="checkbox"] {
-  width: 18px !important;
-  height: 18px !important;
-  min-height: 18px !important;
-  padding: 0 !important;
-  margin: 0;
-  accent-color: #167348;
-  cursor: pointer;
-}
-.pay-toggle.unpaid {
-  background: rgba(225, 29, 72, 0.12);
-  border-color: #e11d48;
-  color: #e11d48;
-}
-.pay-toggle.paid {
-  background: rgba(22, 115, 72, 0.14);
-  border-color: #167348;
-  color: #167348;
-}
-[data-theme="dark"] .pay-toggle.unpaid {
-  background: rgba(225, 29, 72, 0.22);
-  color: #fb7185;
-  border-color: #fb7185;
-}
-[data-theme="dark"] .pay-toggle.paid {
-  background: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
-  border-color: #4ade80;
-}
-.pay-toggle.disabled {
-  cursor: default;
-  opacity: 0.9;
-}
-.pay-toggle.disabled input[type="checkbox"] {
-  cursor: default;
-}
 
 /* Депозит */
 .balance-negative { color: #e11d48 !important; }
@@ -311,7 +259,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div class="card">
       <h2>💰 Зарплатный депозит</h2>
       <p class="muted" style="margin-top:-8px; margin-bottom:16px;">
-        Вноси сюда наличку на зарплату. Когда ставишь галочку «Выплачено» на смене, её сумма автоматически списывается с этого баланса (можно уходить в минус).
+        Вноси сюда наличку на зарплату. Каждая сохранённая смена автоматически списывает свою сумму с этого баланса (можно уходить в минус).
       </p>
       <div class="statgrid">
         <div class="stat">
@@ -319,7 +267,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <b id="depositTotalIn">0 ₽</b>
         </div>
         <div class="stat">
-          <span>Выплачено по сменам</span>
+          <span>Списано по сменам</span>
           <b id="depositTotalOut">0 ₽</b>
         </div>
         <div class="stat">
@@ -603,10 +551,9 @@ async function refresh(){
   $('allMoney').textContent=money(total);
   $('allEntries').textContent=entries.length;
 
-  // Депозит расчет
+  // Депозит расчет: списываются ВСЕ смены автоматически
   const totalIn = depList.reduce((s,d)=>s+Number(d.amount||0), 0);
-  const paidEntries = entries.filter(e => e.paid === true);
-  const totalOut = paidEntries.reduce((s,e)=>s+Number(e.total||0), 0);
+  const totalOut = entries.reduce((s,e)=>s+Number(e.total||0), 0);
   const balance = totalIn - totalOut;
 
   $('depositTotalIn').textContent = money(totalIn);
@@ -641,12 +588,11 @@ async function refresh(){
   entries.forEach(e => {
     const key = e.createdAt;
     if (!shiftsMap[key]) {
-      shiftsMap[key] = { createdAt: key, date: e.date, userId: e.userId, note: e.note, items: [], totalMoney: 0, totalQty: 0, paid: true };
+      shiftsMap[key] = { createdAt: key, date: e.date, userId: e.userId, note: e.note, items: [], totalMoney: 0, totalQty: 0 };
     }
     shiftsMap[key].items.push(e);
     shiftsMap[key].totalMoney += e.total;
     shiftsMap[key].totalQty += e.quantity;
-    if (e.paid !== true) shiftsMap[key].paid = false;
   });
 
   const shiftsArray = Object.values(shiftsMap).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
@@ -654,7 +600,6 @@ async function refresh(){
   $('historyList').innerHTML = shiftsArray.map(s => {
     const u = users.find(x=>x.id===s.userId);
     const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
-    const canTogglePay = currentUser.role==='admin';
     const firstItem = s.items[0];
     const otherCount = s.items.length - 1;
 
@@ -671,7 +616,7 @@ async function refresh(){
     const detailsId = 'details_' + s.createdAt.replace(/[^a-zA-Z0-9]/g, '');
 
     return `
-      <div class="shift-card ${s.paid ? 'paid-card' : 'unpaid-card'}">
+      <div class="shift-card">
         <div class="shift-header">
           <div>
             <div style="font-size:16px; font-weight:700;">${esc(s.date)} <span style="font-weight:400; font-size:14px; color:var(--muted);">— ${esc(u?.name || '—')}</span></div>
@@ -694,13 +639,7 @@ async function refresh(){
 
         <div class="shift-footer">
            <span class="muted">Всего изделий: <b>${s.totalQty} шт.</b></span>
-           <div class="row" style="gap:8px;">
-             <label class="pay-toggle ${s.paid ? 'paid' : 'unpaid'} ${canTogglePay ? '' : 'disabled'}" title="${canTogglePay ? 'Нажми, чтобы отметить выплату' : 'Отмечает администратор'}">
-               <input type="checkbox" ${s.paid ? 'checked' : ''} ${canTogglePay ? `onchange="toggleShiftPaid('${s.createdAt}', this.checked)"` : 'disabled'}>
-               <span>${s.paid ? 'Выплачено' : 'Не выплачено'}</span>
-             </label>
-             ${canDelete ? `<button class="danger small" onclick="deleteShift('${s.createdAt}')">Удалить смену</button>` : ''}
-           </div>
+           ${canDelete ? `<button class="danger small" onclick="deleteShift('${s.createdAt}')">Удалить смену</button>` : ''}
         </div>
       </div>
     `;
@@ -709,16 +648,6 @@ async function refresh(){
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
   if(currentUser.role==='admin') renderProducts();
   recalculateLiveSalary();
-}
-
-async function toggleShiftPaid(createdAt, paid) {
-  try {
-    await api('/api/shifts/payment', { method: 'PATCH', body: JSON.stringify({ createdAt, paid }) });
-    await refresh();
-  } catch(e) {
-    alert(e.message);
-    await refresh();
-  }
 }
 
 async function addDeposit() {
@@ -974,7 +903,7 @@ async function addEntry(){
 }
 
 async function deleteShift(createdAt){
-  if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)?')) return;
+  if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)? Сумма вернётся на депозит.')) return;
   const entriesToDelete = appData.entries.filter(e => e.createdAt === createdAt);
 
   for (const e of entriesToDelete) {
