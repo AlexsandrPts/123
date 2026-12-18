@@ -52,6 +52,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--table-border)}
 .item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}
 
+/* Баннер и аватарка */
+.shop-hero{position:relative; margin:-24px -16px 20px; overflow:hidden; background:var(--header-bg); color:#fff;}
+.banner{height:180px; width:100%; background:linear-gradient(120deg,#315bd6 0%,#5b8def 50%,#7c3aed 100%); background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.85); font-size:14px; text-align:center; padding:0 20px;}
+.shop-topbar{display:flex; align-items:center; gap:14px; padding:12px 20px 14px; background:var(--header-bg); color:var(--header-text);}
+.avatar{width:66px; height:66px; border-radius:50%; border:3px solid var(--card-bg); background:linear-gradient(135deg,#f59e0b,#ef4444); background-size:cover; background-position:center; margin-top:-40px; box-shadow:0 6px 18px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:22px; flex-shrink:0;}
+.shop-title h1{font-size:20px;margin:0}
+.shop-title small{color:#c6cede}
+
+/* Превью в настройках */
+.brand-preview{height:110px; border-radius:12px; background:var(--stat-bg); border:1px solid var(--border); background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; overflow:hidden;}
+.avatar-preview{width:80px; height:80px; border-radius:50%; background:var(--stat-bg); border:1px solid var(--border); background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:32px; overflow:hidden;}
+
 .productgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
 .productcard{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--product-bg);display:flex;flex-direction:column}
 .productphoto{background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;padding:12px 0;overflow:hidden}
@@ -68,6 +80,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .modal{position:fixed;inset:0;background:#0f172acc;display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:100;overflow-y:auto}
 .modalbox{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:520px;width:100%;margin:auto;box-shadow:0 20px 50px #0f172a44; max-height:92vh; overflow-y:auto;}
 .modalbox.large{max-width:900px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;}
 .photobuttons{display:flex;flex-direction:column;gap:6px}
 .photobuttons button{min-height:36px;padding:8px 12px;font-size:13px;white-space:nowrap}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
@@ -83,33 +96,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .photo-tile-btn { pointer-events: auto; border: 0; border-radius: 5px; padding: 3px 6px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(15,23,42,0.78); color: #fff; line-height: 1.1; }
 .photo-tile-btn.star { background: rgba(49,91,214,0.92); }
 
-.live-salary-box {
-  background: var(--stat-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
-}
-.live-salary-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-  margin: 4px 0;
-  color: var(--muted);
-  gap: 10px;
-}
+.live-salary-box { background: var(--stat-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+.live-salary-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin: 4px 0; color: var(--muted); gap: 10px; }
 .live-salary-row b { color: var(--text); white-space: nowrap; }
-.live-salary-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 15px;
-  font-weight: 700;
-  border-top: 1px solid var(--border);
-  margin-top: 8px;
-  padding-top: 8px;
-}
+.live-salary-total { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
 .live-salary-total .money { color: #315bd6; font-size: 20px; }
 .row-sum { font-size: 12px; font-weight: 700; color: #315bd6; min-width: 72px; text-align: right; white-space: nowrap; padding-bottom: 12px; }
 
@@ -128,9 +118,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .shift-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px; gap:10px; flex-wrap:wrap;}
 .shift-total {font-size:20px;font-weight:700;color:#315bd6;}
 .shift-details {margin-top:12px; border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px;}
-.shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
+.shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0; gap:10px;}
 
-/* Депозит */
 .balance-negative { color: #e11d48 !important; }
 .balance-positive { color: #167348 !important; }
 .deposit-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--table-border); gap:10px; }
@@ -138,30 +127,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .deposit-amount-pos { color: #167348; font-weight: 700; }
 .deposit-amount-neg { color: #e11d48; font-weight: 700; }
 
-/* Склад */
 .warehouse-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-.warehouse-card {
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  padding: 14px;
-  background: var(--product-bg);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color 0.2s, background 0.2s;
-}
-.warehouse-card.status-ok {
-  border-color: #315bd6;
-  background: rgba(49, 91, 214, 0.06);
-}
-.warehouse-card.status-low {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.10);
-}
-.warehouse-card.status-out {
-  border-color: #e11d48;
-  background: rgba(225, 29, 72, 0.10);
-}
+.warehouse-card { border: 2px solid var(--border); border-radius: 14px; padding: 14px; background: var(--product-bg); display: flex; flex-direction: column; gap: 8px; transition: border-color 0.2s, background 0.2s; }
+.warehouse-card.status-ok { border-color: #315bd6; background: rgba(49, 91, 214, 0.06); }
+.warehouse-card.status-low { border-color: #f59e0b; background: rgba(245, 158, 11, 0.10); }
+.warehouse-card.status-out { border-color: #e11d48; background: rgba(225, 29, 72, 0.10); }
 .warehouse-qty { font-size: 26px; font-weight: 800; line-height: 1.1; }
 .warehouse-badge { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 20px; white-space: nowrap; }
 .warehouse-badge.ok { background: rgba(49, 91, 214, 0.15); color: #315bd6; }
@@ -192,6 +162,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
   .tab-btn{padding:6px 12px;font-size:14px;}
   .picker-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
   .photo-grid { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+  .shop-hero{margin:-14px -16px 16px;}
+  .banner{height:130px;}
+  .avatar{width:54px;height:54px;font-size:18px;margin-top:-32px;}
+  .shop-title h1{font-size:17px;}
 }
 </style>
 </head>
@@ -213,6 +187,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <section id="appView" class="hidden">
+  <div class="shop-hero">
+    <div class="banner" id="shopBanner">Баннер магазина (загружается в настройках)</div>
+    <div class="shop-topbar">
+      <div class="avatar" id="shopAvatar">🧸</div>
+      <div class="shop-title">
+        <h1>Учёт игрушек</h1>
+        <small>Производство и заработок</small>
+      </div>
+    </div>
+  </div>
+
   <div class="tabs-nav" id="tabsNav">
     <button class="tab-btn active" onclick="switchTab('main')">📊 Учёт и Смены</button>
     <button class="tab-btn" id="tabCatalogBtn" onclick="switchTab('catalog')">🧸 Каталог</button>
@@ -262,7 +247,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
         <div class="field">
           <label for="note" style="color:#315bd6;">Отчетность за смену / Комментарий</label>
-          <textarea id="note" maxlength="500" placeholder="Напишите, что было сделано за смену..." oninput="saveDraft()"></textarea>
+          <textarea id="note" maxlength="500" spellcheck="true" lang="ru" autocomplete="off" placeholder="Напишите, что было сделано за смену..." oninput="saveDraft()"></textarea>
         </div>
         <button onclick="addEntry()" style="width:100%;">Сохранить смену</button>
         <div id="entryMessage"></div>
@@ -295,21 +280,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </section>
   </div>
 
-  <!-- ВКЛАДКА СКЛАД -->
   <div id="tab-warehouse" class="tab-content hidden">
     <section id="warehouseAdminBox" class="card hidden">
       <h2>Добавить расходник на склад</h2>
       <p class="muted" style="margin-top:-8px; margin-bottom:14px;">
-        Название должно совпадать с тем, что указано в карточке игрушки в поле «Упаковка» или «Крепление», тогда при сохранении смены он будет списываться автоматически.
+        Название должно совпадать с упаковкой, креплением или кликером в карточке игрушки (например, «Коробка малая», «Брелок», «Синий»), тогда при сохранении смены расходник будет списываться автоматически. Небольшие опечатки распознаются.
       </p>
       <div class="grid">
         <div class="field">
-          <label for="whName">Название (например, Коробка малая, Брелок, Пупырка)</label>
-          <input id="whName" maxlength="100" list="warehouseSuggestions" placeholder="Например, Коробка малая">
+          <label for="whName">Название расходника</label>
+          <input id="whName" maxlength="100" list="warehouseSuggestions" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, Коробка малая">
           <datalist id="warehouseSuggestions"></datalist>
         </div>
         <div class="field">
-          <label for="whQty">Количество</label>
+          <label for="whQty">Количество на складе сейчас (шт.)</label>
           <input id="whQty" type="number" step="1" placeholder="Например, 100">
         </div>
       </div>
@@ -333,7 +317,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </section>
   </div>
 
-  <!-- ВКЛАДКА ДЕПОЗИТ -->
   <div id="tab-deposit" class="tab-content hidden">
     <div class="card">
       <h2>💰 Зарплатный депозит</h2>
@@ -370,7 +353,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
       <div class="field">
         <label for="depositNote">Комментарий (необязательно)</label>
-        <input id="depositNote" maxlength="250" placeholder="Например, наличка на зарплату">
+        <input id="depositNote" maxlength="250" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, наличка на зарплату">
       </div>
       <button onclick="addDeposit()">Внести на депозит</button>
       <div id="depositMessage"></div>
@@ -401,10 +384,36 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
       <div id="securityMessage"></div>
     </section>
+
+    <section id="brandingBox" class="card hidden">
+      <h2>Баннер и аватарка магазина</h2>
+      <div class="grid">
+        <div>
+          <h3>Баннер (главная страница)</h3>
+          <div class="brand-preview" id="bannerPreview">Нет баннера</div>
+          <input type="file" id="bannerInput" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="onBannerSelected(event)">
+          <div class="row" style="margin-top:10px;">
+            <button class="secondary small" onclick="document.getElementById('bannerInput').click()">Загрузить баннер</button>
+            <button class="secondary small" onclick="removeBranding('banner')">Удалить</button>
+          </div>
+        </div>
+        <div>
+          <h3>Аватарка</h3>
+          <div class="avatar-preview" id="avatarPreview">🧸</div>
+          <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="onAvatarSelected(event)">
+          <div class="row" style="margin-top:10px;">
+            <button class="secondary small" onclick="document.getElementById('avatarInput').click()">Загрузить аватарку</button>
+            <button class="secondary small" onclick="removeBranding('avatar')">Удалить</button>
+          </div>
+        </div>
+      </div>
+      <div id="brandingMessage"></div>
+    </section>
   </div>
 </section>
 </main>
 
+<!-- Модалка редактирования изделия -->
 <div id="productModal" class="modal hidden">
   <div class="modalbox">
     <h2 id="productModalTitle">Новое изделие</h2>
@@ -421,12 +430,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <p class="muted" id="photoEmpty" style="font-size:12px; margin:4px 0 0;">Нет фото. Можно выбрать сразу несколько файлов.</p>
     </div>
 
-    <div class="field"><label for="editName">Название игрушки</label><input id="editName" maxlength="80" placeholder="Например, Гриб ч/б"></div>
-    <div class="field"><label for="editPrice">Цена за штуку, ₽</label><input id="editPrice" type="number" min="0" step="0.01" placeholder="Например, 6"></div>
+    <div class="field">
+      <label for="editName">Название игрушки</label>
+      <input id="editName" maxlength="80" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, Гриб ч/б">
+    </div>
+    <div class="field">
+      <label for="editPrice">Цена за штуку, ₽</label>
+      <input id="editPrice" type="number" min="0" step="0.01" placeholder="Например, 6">
+    </div>
 
     <div class="field">
       <label for="editPackaging">Вид упаковки (выбери из списка или напиши свою)</label>
-      <input id="editPackaging" maxlength="100" list="packagingOptions" placeholder="Например, Коробка малая или Пакет 7×10">
+      <input id="editPackaging" maxlength="100" list="packagingOptions" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, Коробка малая или Пакет 7×10" oninput="updateProductWarehouseHints()">
+      <div id="packagingWarehouseHint" class="muted" style="font-size:11px; margin-top:4px;"></div>
       <datalist id="packagingOptions">
         <option value="Коробка малая">
         <option value="Коробка большая">
@@ -439,7 +455,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
     <div class="field">
       <label for="editFastening">Тип крепления (выбери из списка или напиши своё)</label>
-      <input id="editFastening" maxlength="100" list="fasteningOptions" placeholder="Например, Брелок или Карабин">
+      <input id="editFastening" maxlength="100" list="fasteningOptions" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, Брелок или Карабин" oninput="updateProductWarehouseHints()">
+      <div id="fasteningWarehouseHint" class="muted" style="font-size:11px; margin-top:4px;"></div>
       <datalist id="fasteningOptions">
         <option value="Брелок">
         <option value="Цепочка">
@@ -449,10 +466,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </datalist>
     </div>
 
+    <div class="field">
+      <label for="editClicker">Кликер / свитч (отдельно от крепления)</label>
+      <input id="editClicker" maxlength="100" list="clickerOptions" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, Синий, Чёрный, Без кликера" oninput="updateProductWarehouseHints()">
+      <div id="clickerWarehouseHint" class="muted" style="font-size:11px; margin-top:4px;"></div>
+      <datalist id="clickerOptions">
+        <option value="Синий">
+        <option value="Чёрный">
+        <option value="Белый">
+        <option value="Красный">
+        <option value="Без кликера">
+      </datalist>
+    </div>
+
     <div id="productModalMessage"></div>
-    <div class="row" style="margin-top:14px">
-      <button onclick="saveProduct()" id="saveProductBtn">Сохранить</button>
+    <div class="modal-actions">
       <button class="secondary" onclick="closeProductModal()">Отмена</button>
+      <button onclick="saveProduct()" id="saveProductBtn">Сохранить</button>
     </div>
   </div>
 </div>
@@ -462,28 +492,30 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="modalbox">
     <h2 id="warehouseModalTitle">Редактировать расходник</h2>
     <input type="hidden" id="editWarehouseId">
-    <div class="field"><label for="editWhName">Название</label><input id="editWhName" maxlength="100"></div>
-    <div class="field"><label for="editWhQty">Количество</label><input id="editWhQty" type="number" step="1"></div>
+    <div class="field"><label for="editWhName">Название</label><input id="editWhName" maxlength="100" spellcheck="true" lang="ru" autocomplete="off"></div>
+    <div class="field"><label for="editWhQty">Количество на складе сейчас (шт.)</label><input id="editWhQty" type="number" step="1"></div>
     <div class="field"><label for="editWhMinQty">Порог «Заканчивается» (шт.)</label><input id="editWhMinQty" type="number" min="0" step="1"></div>
     <div id="warehouseModalMessage"></div>
-    <div class="row" style="margin-top:14px">
-      <button onclick="saveWarehouseItem()" id="saveWarehouseBtn">Сохранить</button>
+    <div class="modal-actions">
       <button class="secondary" onclick="closeWarehouseModal()">Отмена</button>
+      <button onclick="saveWarehouseItem()" id="saveWarehouseBtn">Сохранить</button>
     </div>
   </div>
 </div>
 
+<!-- Окно выбора игрушки -->
 <div id="toyPickerModal" class="modal hidden">
   <div class="modalbox large">
     <div class="row" style="justify-content:space-between; margin-bottom:16px;">
       <h2 style="margin:0;">Выберите игрушку</h2>
       <button class="secondary small" onclick="closeToyPicker()">✕ Закрыть</button>
     </div>
-    <input type="text" id="pickerSearch" placeholder="Поиск по названию..." oninput="renderPickerList()" style="margin-bottom:16px;">
+    <input type="text" id="pickerSearch" placeholder="Поиск по названию..." autocomplete="off" spellcheck="false" oninput="renderPickerList()" style="margin-bottom:16px;">
     <div id="pickerGrid" class="picker-grid"></div>
   </div>
 </div>
 
+<!-- Галерея фото -->
 <div id="galleryModal" class="modal hidden">
   <div class="modalbox large" style="max-width:760px; text-align:center;">
     <div class="row" style="justify-content:space-between; margin-bottom:12px;">
@@ -501,6 +533,46 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
+<!-- Окно прихода на склад -->
+<div id="receiveModal" class="modal hidden">
+  <div class="modalbox" style="max-width:420px">
+    <h2>Приход на склад</h2>
+    <p class="muted" style="margin-top:-8px;">Расходник: <b id="recvName"></b></p>
+    <div class="field">
+      <label for="recvAdd">Сколько пришло, шт.</label>
+      <input id="recvAdd" type="number" min="1" step="1" placeholder="Например, 100" onkeydown="if(event.key==='Enter')submitReceive()">
+    </div>
+    <div id="receiveMessage"></div>
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeReceive()">Отмена</button>
+      <button onclick="submitReceive()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Окно подтверждения -->
+<div id="confirmModal" class="modal hidden">
+  <div class="modalbox" style="max-width:420px">
+    <h2 id="confirmTitle">Удалить?</h2>
+    <p class="muted" id="confirmText" style="margin-top:-8px;"></p>
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeConfirm()">Отмена</button>
+      <button class="danger" id="confirmOkBtn" onclick="confirmOk()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Окно сообщения -->
+<div id="alertModal" class="modal hidden">
+  <div class="modalbox" style="max-width:420px">
+    <h2 id="alertTitle">Сообщение</h2>
+    <p class="muted" id="alertText" style="margin-top:-8px;"></p>
+    <div class="modal-actions">
+      <button onclick="closeAlert()">Понятно</button>
+    </div>
+  </div>
+</div>
+
 <script>
 let currentUser=null, appData=null;
 let currentPickerRow = null;
@@ -508,6 +580,8 @@ let editPhotos = [];
 let editCoverIndex = -1;
 let galleryPhotos = [];
 let galleryIndex = 0;
+let confirmCb = null;
+let receiveId = null;
 
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
@@ -524,6 +598,62 @@ function getProductPhotos(p) {
   return [];
 }
 
+/* --- Нормализация и сопоставление со складом (как на сервере) --- */
+function normalizeKey(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[×]/g, 'x')
+    .replace(/[х]/g, 'x')
+    .replace(/[.,\-_/\\()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function levenshtein(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const v = new Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) v[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let prev = v[0]; v[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = v[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      v[j] = Math.min(v[j] + 1, v[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return v[b.length];
+}
+function matchWarehouse(field, list) {
+  const key = normalizeKey(field);
+  if (!key || !list || !list.length) return null;
+  for (const w of list) if (normalizeKey(w.name) === key) return w;
+  const scored = [];
+  for (const w of list) {
+    const wk = normalizeKey(w.name);
+    if (!wk) continue;
+    const minLen = Math.min(wk.length, key.length);
+    const maxLen = Math.max(wk.length, key.length);
+    if (minLen >= 3 && (wk.includes(key) || key.includes(wk))) {
+      scored.push({ w, score: Math.abs(wk.length - key.length) });
+      continue;
+    }
+    if (minLen >= 4) {
+      const d = levenshtein(wk, key);
+      if (d <= 1) scored.push({ w, score: 10 + d });
+      else if (maxLen >= 8 && d <= 2 && d <= maxLen * 0.25) scored.push({ w, score: 20 + d });
+    }
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => a.score - b.score);
+  if (scored.length > 1 && scored[0].score === scored[1].score) return null;
+  return scored[0].w;
+}
+
+/* --- Тема --- */
 function initTheme() {
   const theme = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', theme);
@@ -542,6 +672,7 @@ function updateThemeBtn(theme) {
 }
 initTheme();
 
+/* --- Вкладки --- */
 function switchTab(tabId) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -557,912 +688,4 @@ function switchTab(tabId) {
 async function api(url,options={}) {
   const res=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
   const data=await res.json().catch(()=>({}));
-  if(!res.ok) throw new Error(data.error||'Ошибка запроса');
-  return data;
-}
-
-async function login(){
-  $('loginError').textContent='';
-  try{const r=await api('/api/login',{method:'POST',body:JSON.stringify({pin:$('pin').value})});currentUser=r.user;$('pin').value='';await showApp();}
-  catch(e){$('loginError').textContent=e.message;}
-}
-$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-
-async function logout(){
-  try{await api('/api/logout',{method:'POST'})}catch(e){}
-  currentUser=null;
-  $('appView').classList.add('hidden');
-  $('topUser').classList.add('hidden');
-  $('loginView').classList.remove('hidden');
-}
-
-async function showApp(){
-  $('loginView').classList.add('hidden');
-  $('appView').classList.remove('hidden');
-  $('topUser').classList.remove('hidden');
-  $('userLabel').textContent=currentUser.name+(currentUser.role==='admin'?' · администратор':' · работник');
-
-  if(currentUser.role !== 'admin'){
-    $('tabCatalogBtn').classList.add('hidden');
-    $('workerPinBox').classList.add('hidden');
-    $('depositAdminBox').classList.add('hidden');
-    $('warehouseAdminBox').classList.add('hidden');
-  } else {
-    $('tabCatalogBtn').classList.remove('hidden');
-    $('workerPinBox').classList.remove('hidden');
-    $('depositAdminBox').classList.remove('hidden');
-    $('warehouseAdminBox').classList.remove('hidden');
-  }
-
-  $('date').value=new Date().toLocaleDateString('en-CA');
-  if ($('depositDate')) $('depositDate').value = new Date().toLocaleDateString('en-CA');
-  $('entryItemsContainer').innerHTML='';
-  $('note').value='';
-  addEntryRow('', '', true);
-
-  switchTab('main');
-  await refresh();
-
-  const draftRaw = localStorage.getItem('toyDraft_' + currentUser.id);
-  if (draftRaw) {
-    try {
-      const draft = JSON.parse(draftRaw);
-      $('entryItemsContainer').innerHTML = '';
-      if (draft.date) $('date').value = draft.date;
-      if (draft.note) $('note').value = draft.note;
-      if (Array.isArray(draft.items) && draft.items.length > 0) {
-        draft.items.forEach(it => addEntryRow(it.productId, it.qty, true));
-      } else {
-        addEntryRow('', '', true);
-      }
-    } catch(e) {
-      addEntryRow('', '', true);
-    }
-  }
-  recalculateLiveSalary();
-}
-
-function updateDatalists() {
-  if (!appData || !appData.products) return;
-  const basePack = ['Коробка малая','Коробка большая','Пакет 7×10','Пакет 10×10','Пакет 7×11','Без упаковки'];
-  const baseFast = ['Брелок','Цепочка','Карабин','Клипса','Без крепления'];
-
-  appData.products.forEach(p => {
-    if (p.packaging && !basePack.includes(p.packaging)) basePack.push(p.packaging);
-    if (p.fastening && !baseFast.includes(p.fastening)) baseFast.push(p.fastening);
-  });
-  (appData.warehouse || []).forEach(w => {
-    if (w.name && !basePack.includes(w.name)) basePack.push(w.name);
-    if (w.name && !baseFast.includes(w.name)) baseFast.push(w.name);
-  });
-
-  $('packagingOptions').innerHTML = basePack.map(v => `<option value="${esc(v)}">`).join('');
-  $('fasteningOptions').innerHTML = baseFast.map(v => `<option value="${esc(v)}">`).join('');
-
-  const whSuggestSet = new Set([...basePack, ...baseFast]);
-  $('warehouseSuggestions').innerHTML = Array.from(whSuggestSet).map(v => `<option value="${esc(v)}">`).join('');
-}
-
-async function refresh(){
-  appData=await api('/api/data');
-  const {users,products,entries,deposits,warehouse}=appData;
-  const depList = deposits || [];
-  const whList = warehouse || [];
-
-  updateDatalists();
-
-  // Сводка
-  const qty=entries.reduce((s,e)=>s+e.quantity,0), total=entries.reduce((s,e)=>s+e.total,0);
-  $('allQty').textContent=qty.toLocaleString('ru-RU');
-  $('allMoney').textContent=money(total);
-  $('allEntries').textContent=entries.length;
-
-  // Депозит
-  const totalIn = depList.reduce((s,d)=>s+Number(d.amount||0), 0);
-  const totalOut = entries.reduce((s,e)=>s+Number(e.total||0), 0);
-  const balance = totalIn - totalOut;
-
-  $('depositTotalIn').textContent = money(totalIn);
-  $('depositTotalOut').textContent = money(totalOut);
-  const balEl = $('depositBalance');
-  balEl.textContent = money(balance);
-  balEl.className = balance < 0 ? 'balance-negative' : 'balance-positive';
-
-  $('depositList').innerHTML = depList.map(d => {
-    const amt = Number(d.amount || 0);
-    const amtClass = amt >= 0 ? 'deposit-amount-pos' : 'deposit-amount-neg';
-    const canDel = currentUser.role === 'admin';
-    return `<div class="deposit-row">
-      <div>
-        <div><strong>${esc(d.date || '—')}</strong> <span class="muted" style="font-size:12px;">${d.note ? '— ' + esc(d.note) : ''}</span></div>
-      </div>
-      <div class="row" style="gap:10px;">
-        <span class="${amtClass}">${amt > 0 ? '+' : ''}${money(amt)}</span>
-        ${canDel ? `<button class="danger small" onclick="deleteDeposit('${d.id}')">✕</button>` : ''}
-      </div>
-    </div>`;
-  }).join('');
-  $('emptyDeposits').classList.toggle('hidden', depList.length > 0);
-
-  // Склад
-  renderWarehouse();
-
-  $('peopleStats').innerHTML=users.map(u=>{
-    const es=entries.filter(e=>e.userId===u.id);
-    return `<div class="item"><div><strong>${esc(u.name)}</strong><small>${es.reduce((s,e)=>s+e.quantity,0)} шт. · ${es.length} смен</small></div><b>${money(es.reduce((s,e)=>s+e.total,0))}</b></div>`;
-  }).join('');
-
-  const shiftsMap = {};
-  entries.forEach(e => {
-    const key = e.createdAt;
-    if (!shiftsMap[key]) {
-      shiftsMap[key] = { createdAt: key, date: e.date, userId: e.userId, note: e.note, items: [], totalMoney: 0, totalQty: 0 };
-    }
-    shiftsMap[key].items.push(e);
-    shiftsMap[key].totalMoney += e.total;
-    shiftsMap[key].totalQty += e.quantity;
-  });
-
-  const shiftsArray = Object.values(shiftsMap).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
-
-  $('historyList').innerHTML = shiftsArray.map(s => {
-    const u = users.find(x=>x.id===s.userId);
-    const canDelete = currentUser.role==='admin' || s.userId === currentUser.id;
-    const firstItem = s.items[0];
-    const otherCount = s.items.length - 1;
-
-    let summaryText = `${esc(firstItem.productName)} (${firstItem.quantity} шт.)`;
-    if (otherCount > 0) summaryText += ` и еще ${otherCount} вид(ов)`;
-
-    const fullListHtml = s.items.map(i => `
-      <div class="shift-item">
-        <span>${esc(i.productName)} <span class="muted" style="font-size:12px;">(${i.quantity} шт. × ${money(i.price)})</span></span>
-        <b>${money(i.total)}</b>
-      </div>
-    `).join('');
-
-    const detailsId = 'details_' + s.createdAt.replace(/[^a-zA-Z0-9]/g, '');
-
-    return `
-      <div class="shift-card">
-        <div class="shift-header">
-          <div>
-            <div style="font-size:16px; font-weight:700;">${esc(s.date)} <span style="font-weight:400; font-size:14px; color:var(--muted);">— ${esc(u?.name || '—')}</span></div>
-            ${s.note ? `<div class="entrymeta" style="color:#315bd6; font-style:italic; margin-top:6px;">💬 ${esc(s.note)}</div>` : ''}
-          </div>
-          <div style="text-align:right; flex-shrink:0;">
-            <div style="font-size:12px; color:var(--muted);">Выплата за смену</div>
-            <div class="shift-total">${money(s.totalMoney)}</div>
-          </div>
-        </div>
-
-        <div class="shift-summary">
-           <span style="font-size:14px;">📦 ${summaryText}</span>
-           ${otherCount > 0 ? `<button class="secondary small" onclick="toggleShiftDetails('${detailsId}', this)">Показать все (${s.items.length})</button>` : ''}
-        </div>
-
-        <div id="${detailsId}" class="shift-details hidden">
-           ${fullListHtml}
-        </div>
-
-        <div class="shift-footer">
-           <span class="muted">Всего изделий: <b>${s.totalQty} шт.</b></span>
-           ${canDelete ? `<button class="danger small" onclick="deleteShift('${s.createdAt}')">Удалить смену</button>` : ''}
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  $('emptyHistory').classList.toggle('hidden',entries.length>0);
-  if(currentUser.role==='admin') renderProducts();
-  recalculateLiveSalary();
-}
-
-// --- СКЛАД ---
-function renderWarehouse() {
-  const wh = appData?.warehouse || [];
-  const products = appData?.products || [];
-  const isAdmin = currentUser?.role === 'admin';
-
-  $('emptyWarehouse').classList.toggle('hidden', wh.length > 0);
-
-  $('warehouseGrid').innerHTML = wh.map(w => {
-    const qty = Number(w.quantity) || 0;
-    const minQty = Number(w.minQty) || 0;
-
-    let statusClass = 'status-ok';
-    let badgeClass = 'ok';
-    let badgeText = '🔵 Есть';
-    if (qty <= 0) {
-      statusClass = 'status-out';
-      badgeClass = 'out';
-      badgeText = '🔴 Нету';
-    } else if (qty <= minQty) {
-      statusClass = 'status-low';
-      badgeClass = 'low';
-      badgeText = '🟠 Заканчивается';
-    }
-
-    const key = String(w.name || '').trim().toLowerCase();
-    const usedIn = products.filter(p =>
-      p.active && (
-        String(p.packaging || '').trim().toLowerCase() === key ||
-        String(p.fastening || '').trim().toLowerCase() === key
-      )
-    ).map(p => p.name);
-
-    const usedHtml = usedIn.length
-      ? `<div class="warehouse-used">Используется: ${usedIn.slice(0, 4).map(esc).join(', ')}${usedIn.length > 4 ? '…' : ''}</div>`
-      : `<div class="warehouse-used">Не привязан к игрушкам</div>`;
-
-    return `<div class="warehouse-card ${statusClass}">
-      <div class="row" style="justify-content:space-between; align-items:flex-start; gap:6px;">
-        <strong style="font-size:15px; word-break:break-word;">${esc(w.name)}</strong>
-        <span class="warehouse-badge ${badgeClass}">${badgeText}</span>
-      </div>
-      <div class="warehouse-qty">${qty} <span style="font-size:13px; font-weight:500; color:var(--muted);">шт.</span></div>
-      <div class="muted" style="font-size:12px;">Порог предупреждения: ${minQty} шт.</div>
-      ${usedHtml}
-      ${isAdmin ? `<div class="warehouse-actions">
-        <button class="secondary" onclick="receiveWarehouse('${w.id}')">+ Приход</button>
-        <button class="secondary" onclick="openWarehouseModal('${w.id}')">Изменить</button>
-        <button class="danger" onclick="deleteWarehouseItem('${w.id}')">✕</button>
-      </div>` : ''}
-    </div>`;
-  }).join('');
-}
-
-async function addWarehouseItem() {
-  const msg = $('warehouseMessage');
-  msg.className = '';
-  msg.textContent = '';
-
-  const name = $('whName').value.trim();
-  const quantity = $('whQty').value;
-  const minQty = $('whMinQty').value;
-
-  if (!name) {
-    msg.className = 'error';
-    msg.textContent = 'Введи название расходника.';
-    return;
-  }
-  try {
-    await api('/api/warehouse', {
-      method: 'POST',
-      body: JSON.stringify({ name, quantity, minQty })
-    });
-    $('whName').value = '';
-    $('whQty').value = '';
-    $('whMinQty').value = '10';
-    msg.className = 'success';
-    msg.textContent = 'Расходник добавлен на склад.';
-    await refresh();
-  } catch(e) {
-    msg.className = 'error';
-    msg.textContent = e.message;
-  }
-}
-
-function openWarehouseModal(id) {
-  const w = (appData?.warehouse || []).find(x => x.id === id);
-  if (!w) return;
-  $('editWarehouseId').value = w.id;
-  $('editWhName').value = w.name || '';
-  $('editWhQty').value = w.quantity ?? 0;
-  $('editWhMinQty').value = w.minQty ?? 10;
-  $('warehouseModalMessage').textContent = '';
-  $('warehouseModal').classList.remove('hidden');
-}
-
-function closeWarehouseModal() {
-  $('warehouseModal').classList.add('hidden');
-}
-
-async function saveWarehouseItem() {
-  const id = $('editWarehouseId').value;
-  const msg = $('warehouseModalMessage');
-  msg.className = '';
-  msg.textContent = '';
-
-  try {
-    await api('/api/warehouse/' + id, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        name: $('editWhName').value,
-        quantity: $('editWhQty').value,
-        minQty: $('editWhMinQty').value
-      })
-    });
-    closeWarehouseModal();
-    await refresh();
-  } catch(e) {
-    msg.className = 'error';
-    msg.textContent = e.message;
-  }
-}
-
-async function receiveWarehouse(id) {
-  const w = (appData?.warehouse || []).find(x => x.id === id);
-  if (!w) return;
-  const input = prompt(`Сколько пришло "${w.name}"? (прибавится к текущим ${w.quantity} шт.)`, '100');
-  if (input === null) return;
-  const add = Number(input);
-  if (!Number.isFinite(add) || add === 0) {
-    alert('Введи число.');
-    return;
-  }
-  try {
-    await api('/api/warehouse/' + id, {
-      method: 'PATCH',
-      body: JSON.stringify({ quantity: Number(w.quantity || 0) + add })
-    });
-    await refresh();
-  } catch(e) {
-    alert(e.message);
-  }
-}
-
-async function deleteWarehouseItem(id) {
-  if (!confirm('Удалить этот расходник со склада?')) return;
-  try {
-    await api('/api/warehouse/' + id, { method: 'DELETE' });
-    await refresh();
-  } catch(e) {
-    alert(e.message);
-  }
-}
-
-async function addDeposit() {
-  const msg = $('depositMessage');
-  msg.className = '';
-  msg.textContent = '';
-  const amount = $('depositAmount').value;
-  const date = $('depositDate').value;
-  const note = $('depositNote').value;
-
-  if (!amount || Number(amount) === 0) {
-    msg.className = 'error';
-    msg.textContent = 'Введи сумму.';
-    return;
-  }
-  try {
-    await api('/api/deposits', {
-      method: 'POST',
-      body: JSON.stringify({ amount, date, note })
-    });
-    $('depositAmount').value = '';
-    $('depositNote').value = '';
-    msg.className = 'success';
-    msg.textContent = 'Внесено на депозит.';
-    await refresh();
-  } catch(e) {
-    msg.className = 'error';
-    msg.textContent = e.message;
-  }
-}
-
-async function deleteDeposit(id) {
-  if (!confirm('Удалить эту запись из депозита?')) return;
-  try {
-    await api('/api/deposits/' + id, { method: 'DELETE' });
-    await refresh();
-  } catch(e) {
-    alert(e.message);
-  }
-}
-
-function toggleShiftDetails(detailsId, btn) {
-  const el = $(detailsId);
-  if (el.classList.contains('hidden')) {
-    el.classList.remove('hidden');
-    btn.textContent = 'Скрыть список ▲';
-  } else {
-    el.classList.add('hidden');
-    const count = el.querySelectorAll('.shift-item').length;
-    btn.textContent = `Показать все (${count})`;
-  }
-}
-
-function addEntryRow(productId = '', qty = '', skipDraft = false) {
-  const container = $('entryItemsContainer');
-  const row = document.createElement('div');
-  row.className = 'row entry-row';
-  row.style.alignItems = 'flex-end';
-
-  row.innerHTML = `
-    <div style="flex:2; min-width:140px;">
-      <label style="font-size:11px; margin-bottom:4px;">Изделие</label>
-      <div style="display:flex; gap:6px;">
-        <input type="text" class="entry-search" placeholder="Игрушка не выбрана" readonly style="background:var(--stat-bg); cursor:pointer;" onclick="openToyPicker(this)">
-        <input type="hidden" class="entry-product-id">
-        <button class="secondary" type="button" style="padding:0 15px;" onclick="openToyPicker(this.previousElementSibling.previousElementSibling)">🔍</button>
-      </div>
-    </div>
-    <div style="flex:1; min-width:75px;">
-      <label style="font-size:11px; margin-bottom:4px;">Кол-во</label>
-      <input type="number" class="entry-qty" min="1" step="1" placeholder="Шт.">
-    </div>
-    <div class="row-sum">—</div>
-    <button class="danger small" style="min-height:43px; margin-bottom:1px; padding:0 12px;" onclick="removeEntryRow(this)" title="Удалить строку">✕</button>
-  `;
-  container.appendChild(row);
-
-  const hiddenId = row.querySelector('.entry-product-id');
-  const searchInput = row.querySelector('.entry-search');
-  const qtyInput = row.querySelector('.entry-qty');
-
-  if (productId && appData && appData.products) {
-    const p = appData.products.find(x => x.id === productId);
-    if (p) {
-      hiddenId.value = p.id;
-      searchInput.value = p.name;
-    }
-  }
-  if (qty) qtyInput.value = qty;
-
-  qtyInput.addEventListener('input', () => {
-    recalculateLiveSalary();
-    saveDraft();
-  });
-
-  recalculateLiveSalary();
-  if (!skipDraft) saveDraft();
-}
-
-function removeEntryRow(btn) {
-  const row = btn.closest('.entry-row');
-  if (row) row.remove();
-  if (document.querySelectorAll('.entry-row').length === 0) {
-    addEntryRow('', '', true);
-  }
-  recalculateLiveSalary();
-  saveDraft();
-}
-
-function recalculateLiveSalary() {
-  if (!appData || !appData.products) return;
-  const selectedDate = $('date') ? $('date').value : '';
-
-  let formQty = 0;
-  let formSum = 0;
-
-  document.querySelectorAll('.entry-row').forEach(row => {
-    const pid = row.querySelector('.entry-product-id').value;
-    const qty = Number(row.querySelector('.entry-qty').value) || 0;
-    const sumEl = row.querySelector('.row-sum');
-    const product = appData.products.find(p => p.id === pid);
-
-    if (product && qty > 0) {
-      const rowTotal = product.price * qty;
-      formQty += qty;
-      formSum += rowTotal;
-      if (sumEl) sumEl.textContent = money(rowTotal);
-    } else {
-      if (sumEl) sumEl.textContent = '—';
-    }
-  });
-
-  const savedEntries = appData.entries.filter(e => e.date === selectedDate);
-  const savedQty = savedEntries.reduce((s,e)=>s+e.quantity, 0);
-  const savedSum = savedEntries.reduce((s,e)=>s+e.total, 0);
-
-  const elForm = $('liveFormSummary');
-  const elSaved = $('liveSavedSummary');
-  const elTotal = $('liveDayTotal');
-
-  if (elForm) elForm.textContent = `${formQty} шт. — ${money(formSum)}`;
-  if (elSaved) elSaved.textContent = `${savedQty} шт. — ${money(savedSum)}`;
-  if (elTotal) elTotal.textContent = money(savedSum + formSum);
-}
-
-function saveDraft() {
-  if (!currentUser || !$('date')) return;
-  const key = 'toyDraft_' + currentUser.id;
-  const date = $('date').value;
-  const note = $('note') ? $('note').value : '';
-  const items = [];
-
-  document.querySelectorAll('.entry-row').forEach(row => {
-    const productId = row.querySelector('.entry-product-id').value;
-    const qty = row.querySelector('.entry-qty').value;
-    if (productId || qty) items.push({ productId, qty });
-  });
-
-  if (items.length === 0 && !note) {
-    localStorage.removeItem(key);
-  } else {
-    localStorage.setItem(key, JSON.stringify({ date, note, items }));
-  }
-}
-
-function openToyPicker(inputElement) {
-  currentPickerRow = inputElement.closest('.entry-row');
-  $('pickerSearch').value = '';
-  renderPickerList();
-  $('toyPickerModal').classList.remove('hidden');
-  setTimeout(() => $('pickerSearch').focus(), 100);
-}
-
-function closeToyPicker() {
-  $('toyPickerModal').classList.add('hidden');
-  currentPickerRow = null;
-}
-
-function renderPickerList() {
-  if (!appData || !appData.products) return;
-  const search = $('pickerSearch').value.toLowerCase();
-  const active = appData.products.filter(p => p.active && p.name.toLowerCase().includes(search));
-
-  $('pickerGrid').innerHTML = active.map(p => {
-    const cover = getProductCover(p);
-    const photosCount = getProductPhotos(p).length;
-    const photoHtml = cover ? `<img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
-    return `
-      <div class="picker-card" onclick="selectToyFromPicker('${p.id}', '${esc(p.name)}')">
-        <div class="productphoto"><div class="productphoto-inner">${photoHtml}${photosCount > 1 ? `<span class="photo-count-badge">📷 ${photosCount}</span>` : ''}</div></div>
-        <div class="productinfo">
-          <div class="productname">${esc(p.name)}</div>
-          <div class="pricebadge">${money(p.price)} / шт.</div>
-        </div>
-      </div>
-    `;
-  }).join('') || '<p class="muted" style="grid-column:1/-1; text-align:center;">Ничего не найдено.</p>';
-}
-
-function selectToyFromPicker(id, name) {
-  if (currentPickerRow) {
-    currentPickerRow.querySelector('.entry-search').value = name;
-    currentPickerRow.querySelector('.entry-product-id').value = id;
-    currentPickerRow.querySelector('.entry-qty').focus();
-    recalculateLiveSalary();
-    saveDraft();
-    closeToyPicker();
-  }
-}
-
-async function addEntry(){
-  $('entryMessage').textContent='';
-  const rows = document.querySelectorAll('.entry-row');
-  const items = [];
-
-  rows.forEach(row => {
-    const productId = row.querySelector('.entry-product-id').value;
-    const qty = row.querySelector('.entry-qty').value;
-    const searchVal = row.querySelector('.entry-search').value;
-
-    if (searchVal && !productId) return;
-
-    if (productId && qty) {
-      items.push({ productId, quantity: qty });
-    }
-  });
-
-  if (items.length === 0) {
-    $('entryMessage').className='error';
-    $('entryMessage').textContent='Выбери хотя бы одну игрушку и укажи количество.';
-    return;
-  }
-
-  try{
-    await api('/api/entries',{method:'POST',body:JSON.stringify({
-      items: items,
-      date:$('date').value,
-      note:$('note').value
-    })});
-
-    localStorage.removeItem('toyDraft_' + currentUser.id);
-    $('entryItemsContainer').innerHTML = '';
-    $('note').value='';
-    addEntryRow('', '', true);
-
-    $('entryMessage').className='success';
-    $('entryMessage').textContent='Смена сохранена.';
-    await refresh();
-  }catch(e){
-    $('entryMessage').className='error';
-    $('entryMessage').textContent=e.message;
-  }
-}
-
-async function deleteShift(createdAt){
-  if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)? Сумма вернётся на депозит, расходники вернутся на склад.')) return;
-  const entriesToDelete = appData.entries.filter(e => e.createdAt === createdAt);
-
-  for (const e of entriesToDelete) {
-     if(currentUser.role==='admin' || e.userId === currentUser.id) {
-         await api('/api/entries/' + e.id, {method:'DELETE'});
-     }
-  }
-  await refresh();
-}
-
-function renderProducts(){
-  const products=appData.products;
-  const active=products.filter(p=>p.active);
-  const inactive=products.filter(p=>!p.active);
-  $('activeProducts').innerHTML=active.map(p=>productCard(p)).join('')||'<p class="muted">Активных изделий пока нет. Нажми «+ Добавить изделие».</p>';
-  $('inactiveWrap').classList.toggle('hidden',inactive.length===0);
-  $('inactiveProducts').innerHTML=inactive.map(p=>productCard(p)).join('');
-}
-
-function productCard(p){
-  const cover = getProductCover(p);
-  const photosCount = getProductPhotos(p).length;
-  const photoHtml = cover ? `<img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
-  const meta=[];
-  if(p.packaging) meta.push(`<span>📦 ${esc(p.packaging)}</span>`);
-  if(p.fastening) meta.push(`<span>🔗 ${esc(p.fastening)}</span>`);
-  return `<div class="productcard">
-    <div class="productphoto" onclick="openGalleryForProduct('${p.id}')" style="cursor:pointer;" title="Открыть фото">
-      <div class="productphoto-inner">${photoHtml}${photosCount > 1 ? `<span class="photo-count-badge">📷 ${photosCount}</span>` : ''}</div>
-    </div>
-    <div class="productinfo">
-      <div class="productname">${esc(p.name)}</div>
-      <div class="pricebadge">${money(p.price)} / шт.</div>
-      <div class="productmeta">${meta.join('')||'<span class="muted">упаковка и крепление не заданы</span>'}</div>
-      <div class="productactions">
-        <button class="secondary" onclick="openProductModal('${p.id}')">Изменить</button>
-        <button class="secondary" onclick="toggleProduct('${p.id}',${!p.active})">${p.active?'Отключить':'Вернуть'}</button>
-      </div>
-    </div>
-  </div>`;
-}
-
-function renderProductPhotos() {
-  const grid = $('photoGrid');
-  const countEl = $('photoCount');
-  const emptyEl = $('photoEmpty');
-
-  countEl.textContent = `(${editPhotos.length} / 10)`;
-  emptyEl.classList.toggle('hidden', editPhotos.length > 0);
-
-  grid.innerHTML = editPhotos.map((ph, idx) => {
-    const isCover = idx === editCoverIndex;
-    return `
-      <div class="photo-tile ${isCover ? 'cover' : ''}">
-        <img src="${esc(ph.url)}" alt="Фото ${idx + 1}" onclick="previewEditPhoto(${idx})" title="Нажми для просмотра">
-        ${isCover ? `<span class="photo-cover-badge">Обложка</span>` : ''}
-        <div class="photo-tile-actions">
-          ${!isCover ? `<button type="button" class="photo-tile-btn star" onclick="setCoverPhoto(${idx})" title="Сделать обложкой">★</button>` : `<span></span>`}
-          <button type="button" class="photo-tile-btn" onclick="removeEditPhoto(${idx})" title="Удалить фото">✕</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function setCoverPhoto(idx) {
-  if (idx >= 0 && idx < editPhotos.length) {
-    editCoverIndex = idx;
-    renderProductPhotos();
-  }
-}
-
-function removeEditPhoto(idx) {
-  if (idx < 0 || idx >= editPhotos.length) return;
-  editPhotos.splice(idx, 1);
-  if (editPhotos.length === 0) {
-    editCoverIndex = -1;
-  } else if (idx < editCoverIndex) {
-    editCoverIndex--;
-  } else if (idx === editCoverIndex) {
-    editCoverIndex = 0;
-  }
-  renderProductPhotos();
-}
-
-function compressImageFile(file, maxDim = 1200, quality = 0.82) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width >= height) {
-            height = Math.round(height * maxDim / width);
-            width = maxDim;
-          } else {
-            width = Math.round(width * maxDim / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = () => reject(new Error('Не удалось открыть изображение'));
-      img.src = e.target.result;
-    };
-    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function onPhotoSelected(ev) {
-  const files = Array.from(ev.target.files || []);
-  ev.target.value = '';
-  if (!files.length) return;
-
-  const msg = $('productModalMessage');
-  msg.className = '';
-  msg.textContent = '';
-
-  for (const file of files) {
-    if (editPhotos.length >= 10) {
-      msg.className = 'error';
-      msg.textContent = 'Максимум 10 фотографий на одну игрушку.';
-      break;
-    }
-    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
-      msg.className = 'error';
-      msg.textContent = `Файл "${file.name}" не поддерживается (нужны JPG, PNG, WEBP).`;
-      continue;
-    }
-    if (file.size > 20 * 1024 * 1024) {
-      msg.className = 'error';
-      msg.textContent = `Файл "${file.name}" слишком большой (максимум 20 МБ до сжатия).`;
-      continue;
-    }
-    try {
-      const dataUrl = await compressImageFile(file, 1200, 0.82);
-      editPhotos.push({ url: dataUrl });
-      if (editCoverIndex < 0) editCoverIndex = 0;
-    } catch (err) {
-      msg.className = 'error';
-      msg.textContent = `Ошибка чтения "${file.name}": ${err.message}`;
-    }
-  }
-  renderProductPhotos();
-}
-
-function openProductModal(id){
-  const p = id ? appData.products.find(x=>x.id===id) : null;
-  $('editProductId').value = p ? p.id : '';
-  $('productModalTitle').textContent = p ? 'Редактировать изделие' : 'Новое изделие';
-  $('editName').value = p ? p.name : '';
-  $('editPrice').value = p ? p.price : '';
-  $('editPackaging').value = p ? (p.packaging||'') : '';
-  $('editFastening').value = p ? (p.fastening||'') : '';
-
-  if (p) {
-    const arr = getProductPhotos(p);
-    editPhotos = arr.map(url => ({ url }));
-    const ci = arr.indexOf(getProductCover(p));
-    editCoverIndex = ci >= 0 ? ci : (arr.length ? 0 : -1);
-  } else {
-    editPhotos = [];
-    editCoverIndex = -1;
-  }
-  renderProductPhotos();
-
-  $('productModalMessage').textContent='';
-  $('photoInput').value='';
-  $('productModal').classList.remove('hidden');
-  setTimeout(()=>$('editName').focus(),50);
-}
-
-function closeProductModal(){
-  $('productModal').classList.add('hidden');
-  editPhotos = [];
-  editCoverIndex = -1;
-  $('photoInput').value='';
-}
-
-async function saveProduct(){
-  const id = $('editProductId').value;
-  const body = {
-    name: $('editName').value,
-    price: $('editPrice').value,
-    packaging: $('editPackaging').value,
-    fastening: $('editFastening').value,
-    photos: editPhotos.map(x => x.url),
-    coverIndex: editCoverIndex
-  };
-  const msg = $('productModalMessage');
-  msg.className=''; msg.textContent='';
-  $('saveProductBtn').disabled = true;
-  try{
-    if(id) await api('/api/products/'+id,{method:'PATCH',body:JSON.stringify(body)});
-    else await api('/api/products',{method:'POST',body:JSON.stringify(body)});
-    closeProductModal();
-    await refresh();
-  }catch(e){
-    msg.className='error'; msg.textContent=e.message;
-  }finally{
-    $('saveProductBtn').disabled=false;
-  }
-}
-
-function openGalleryForProduct(productId) {
-  const p = appData && appData.products.find(x => x.id === productId);
-  if (!p) return;
-  const photos = getProductPhotos(p);
-  if (!photos.length) return;
-  openGalleryWithPhotos(photos, 0, p.name);
-}
-
-function previewEditPhoto(idx) {
-  const photos = editPhotos.map(x => x.url);
-  openGalleryWithPhotos(photos, idx, $('editName').value || 'Предпросмотр фото');
-}
-
-function openGalleryWithPhotos(photos, startIndex, title) {
-  if (!photos || !photos.length) return;
-  galleryPhotos = photos.slice();
-  galleryIndex = Math.max(0, Math.min(startIndex || 0, photos.length - 1));
-  $('galleryTitle').textContent = title || '';
-  renderGallery();
-  $('galleryModal').classList.remove('hidden');
-}
-
-function renderGallery() {
-  $('galleryImg').src = galleryPhotos[galleryIndex] || '';
-  $('galleryCounter').textContent = galleryPhotos.length > 1 ? `${galleryIndex + 1} / ${galleryPhotos.length}` : '';
-  $('galleryPrev').classList.toggle('hidden', galleryPhotos.length <= 1);
-  $('galleryNext').classList.toggle('hidden', galleryPhotos.length <= 1);
-}
-
-function galleryStep(delta) {
-  if (galleryPhotos.length <= 1) return;
-  galleryIndex = (galleryIndex + delta + galleryPhotos.length) % galleryPhotos.length;
-  renderGallery();
-}
-
-function closeGallery() {
-  $('galleryModal').classList.add('hidden');
-  galleryPhotos = [];
-}
-
-async function toggleProduct(id,active){
-  try{ await api('/api/products/'+id,{method:'PATCH',body:JSON.stringify({active})}); await refresh(); }catch(e){alert(e.message)}
-}
-
-async function changePin(){
-  try{
-    await api('/api/change-pin',{method:'POST',body:JSON.stringify({oldPin:$('oldPin').value,newPin:$('newPin').value})});
-    $('oldPin').value=''; $('newPin').value='';
-    $('securityMessage').className='success'; $('securityMessage').textContent='Твой PIN изменён.';
-  }catch(e){
-    $('securityMessage').className='error'; $('securityMessage').textContent=e.message;
-  }
-}
-
-async function setWorkerPin(){
-  try{
-    await api('/api/admin/worker-pin',{method:'POST',body:JSON.stringify({pin:$('workerPin').value})});
-    $('workerPin').value='';
-    $('securityMessage').className='success'; $('securityMessage').textContent='PIN работника изменён. Передай ему новый код.';
-  }catch(e){
-    $('securityMessage').className='error'; $('securityMessage').textContent=e.message;
-  }
-}
-
-function exportCsv(){location.href='/api/export.csv'}
-
-$('productModal').addEventListener('click',e=>{ if(e.target === $('productModal')) closeProductModal(); });
-$('warehouseModal').addEventListener('click',e=>{ if(e.target === $('warehouseModal')) closeWarehouseModal(); });
-$('toyPickerModal').addEventListener('click',e=>{ if(e.target === $('toyPickerModal')) closeToyPicker(); });
-$('galleryModal').addEventListener('click',e=>{ if(e.target === $('galleryModal')) closeGallery(); });
-
-document.addEventListener('keydown',e=>{ 
-  if(e.key==='Escape') {
-    if(!$('galleryModal').classList.contains('hidden')) { closeGallery(); return; }
-    if(!$('warehouseModal').classList.contains('hidden')) { closeWarehouseModal(); return; }
-    if(!$('productModal').classList.contains('hidden')) { closeProductModal(); return; }
-    if(!$('toyPickerModal').classList.contains('hidden')) { closeToyPicker(); return; }
-  }
-  if(!$('galleryModal').classList.contains('hidden')) {
-    if(e.key === 'ArrowLeft') galleryStep(-1);
-    if(e.key === 'ArrowRight') galleryStep(1);
-  }
-});
-
-(async()=>{try{const r=await api('/api/me');currentUser=r.user;await showApp()}catch(e){}})();
-</script>
-</body></html>
+  if
