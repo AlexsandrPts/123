@@ -132,7 +132,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .shift-details {margin-top:12px; border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:8px;}
 .shift-item{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
 
-/* Переключатель выплаты */
 .pay-toggle {
   display: inline-flex;
   align-items: center;
@@ -183,6 +182,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
   cursor: default;
 }
 
+/* Депозит */
+.balance-negative { color: #e11d48 !important; }
+.balance-positive { color: #167348 !important; }
+.deposit-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--table-border); gap:10px; }
+.deposit-row:last-child { border-bottom:0; }
+.deposit-amount-pos { color: #167348; font-weight: 700; }
+.deposit-amount-neg { color: #e11d48; font-weight: 700; }
+
 @media(max-width:700px){
   main{margin:14px auto}
   .grid{grid-template-columns:1fr}
@@ -222,6 +229,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="tabs-nav" id="tabsNav">
     <button class="tab-btn active" onclick="switchTab('main')">📊 Учёт и Смены</button>
     <button class="tab-btn" id="tabCatalogBtn" onclick="switchTab('catalog')">🧸 Каталог</button>
+    <button class="tab-btn" onclick="switchTab('deposit')">💰 Депозит</button>
     <button class="tab-btn" onclick="switchTab('settings')">⚙️ Настройки</button>
   </div>
 
@@ -296,6 +304,55 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <h3>Отключённые изделия</h3>
         <div id="inactiveProducts" class="productgrid"></div>
       </div>
+    </section>
+  </div>
+
+  <div id="tab-deposit" class="tab-content hidden">
+    <div class="card">
+      <h2>💰 Зарплатный депозит</h2>
+      <p class="muted" style="margin-top:-8px; margin-bottom:16px;">
+        Вноси сюда наличку на зарплату. Когда ставишь галочку «Выплачено» на смене, её сумма автоматически списывается с этого баланса (можно уходить в минус).
+      </p>
+      <div class="statgrid">
+        <div class="stat">
+          <span>Всего внесено</span>
+          <b id="depositTotalIn">0 ₽</b>
+        </div>
+        <div class="stat">
+          <span>Выплачено по сменам</span>
+          <b id="depositTotalOut">0 ₽</b>
+        </div>
+        <div class="stat">
+          <span>Остаток на депозите</span>
+          <b id="depositBalance">0 ₽</b>
+        </div>
+      </div>
+    </div>
+
+    <section id="depositAdminBox" class="card hidden">
+      <h2>Внести на депозит</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="depositAmount">Сумма, ₽ (можно минус для корректировки)</label>
+          <input id="depositAmount" type="number" step="0.01" placeholder="Например, 5000">
+        </div>
+        <div class="field">
+          <label for="depositDate">Дата внесения</label>
+          <input id="depositDate" type="date">
+        </div>
+      </div>
+      <div class="field">
+        <label for="depositNote">Комментарий (необязательно)</label>
+        <input id="depositNote" maxlength="250" placeholder="Например, наличка на зарплату">
+      </div>
+      <button onclick="addDeposit()">Внести на депозит</button>
+      <div id="depositMessage"></div>
+    </section>
+
+    <section class="card">
+      <h2>История внесений</h2>
+      <div id="depositList"></div>
+      <p id="emptyDeposits" class="muted hidden">Пока нет внесений на депозит.</p>
     </section>
   </div>
 
@@ -446,9 +503,11 @@ function switchTab(tabId) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   $('tab-' + tabId).classList.remove('hidden');
-  if(tabId === 'main') document.querySelectorAll('.tab-btn')[0].classList.add('active');
-  if(tabId === 'catalog') document.querySelectorAll('.tab-btn')[1].classList.add('active');
-  if(tabId === 'settings') document.querySelectorAll('.tab-btn')[2].classList.add('active');
+  const btns = document.querySelectorAll('.tab-btn');
+  if(tabId === 'main') btns[0].classList.add('active');
+  if(tabId === 'catalog') btns[1].classList.add('active');
+  if(tabId === 'deposit') btns[2].classList.add('active');
+  if(tabId === 'settings') btns[3].classList.add('active');
 }
 
 async function api(url,options={}) {
@@ -482,12 +541,15 @@ async function showApp(){
   if(currentUser.role !== 'admin'){
     $('tabCatalogBtn').classList.add('hidden');
     $('workerPinBox').classList.add('hidden');
+    $('depositAdminBox').classList.add('hidden');
   } else {
     $('tabCatalogBtn').classList.remove('hidden');
     $('workerPinBox').classList.remove('hidden');
+    $('depositAdminBox').classList.remove('hidden');
   }
 
   $('date').value=new Date().toLocaleDateString('en-CA');
+  if ($('depositDate')) $('depositDate').value = new Date().toLocaleDateString('en-CA');
   $('entryItemsContainer').innerHTML='';
   $('note').value='';
   addEntryRow('', '', true);
@@ -530,14 +592,46 @@ function updateDatalists() {
 
 async function refresh(){
   appData=await api('/api/data');
-  const {users,products,entries}=appData;
+  const {users,products,entries,deposits}=appData;
+  const depList = deposits || [];
 
   updateDatalists();
 
+  // Сводка
   const qty=entries.reduce((s,e)=>s+e.quantity,0), total=entries.reduce((s,e)=>s+e.total,0);
   $('allQty').textContent=qty.toLocaleString('ru-RU');
   $('allMoney').textContent=money(total);
   $('allEntries').textContent=entries.length;
+
+  // Депозит расчет
+  const totalIn = depList.reduce((s,d)=>s+Number(d.amount||0), 0);
+  const paidEntries = entries.filter(e => e.paid === true);
+  const totalOut = paidEntries.reduce((s,e)=>s+Number(e.total||0), 0);
+  const balance = totalIn - totalOut;
+
+  $('depositTotalIn').textContent = money(totalIn);
+  $('depositTotalOut').textContent = money(totalOut);
+  const balEl = $('depositBalance');
+  balEl.textContent = money(balance);
+  balEl.className = balance < 0 ? 'balance-negative' : 'balance-positive';
+
+  // История внесений
+  $('depositList').innerHTML = depList.map(d => {
+    const amt = Number(d.amount || 0);
+    const amtClass = amt >= 0 ? 'deposit-amount-pos' : 'deposit-amount-neg';
+    const canDel = currentUser.role === 'admin';
+    return `<div class="deposit-row">
+      <div>
+        <div><strong>${esc(d.date || '—')}</strong> <span class="muted" style="font-size:12px;">${d.note ? '— ' + esc(d.note) : ''}</span></div>
+      </div>
+      <div class="row" style="gap:10px;">
+        <span class="${amtClass}">${amt > 0 ? '+' : ''}${money(amt)}</span>
+        ${canDel ? `<button class="danger small" onclick="deleteDeposit('${d.id}')">✕</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  $('emptyDeposits').classList.toggle('hidden', depList.length > 0);
+
   $('peopleStats').innerHTML=users.map(u=>{
     const es=entries.filter(e=>e.userId===u.id);
     return `<div class="item"><div><strong>${esc(u.name)}</strong><small>${es.reduce((s,e)=>s+e.quantity,0)} шт. · ${es.length} смен</small></div><b>${money(es.reduce((s,e)=>s+e.total,0))}</b></div>`;
@@ -624,6 +718,45 @@ async function toggleShiftPaid(createdAt, paid) {
   } catch(e) {
     alert(e.message);
     await refresh();
+  }
+}
+
+async function addDeposit() {
+  const msg = $('depositMessage');
+  msg.className = '';
+  msg.textContent = '';
+  const amount = $('depositAmount').value;
+  const date = $('depositDate').value;
+  const note = $('depositNote').value;
+
+  if (!amount || Number(amount) === 0) {
+    msg.className = 'error';
+    msg.textContent = 'Введи сумму.';
+    return;
+  }
+  try {
+    await api('/api/deposits', {
+      method: 'POST',
+      body: JSON.stringify({ amount, date, note })
+    });
+    $('depositAmount').value = '';
+    $('depositNote').value = '';
+    msg.className = 'success';
+    msg.textContent = 'Внесено на депозит.';
+    await refresh();
+  } catch(e) {
+    msg.className = 'error';
+    msg.textContent = e.message;
+  }
+}
+
+async function deleteDeposit(id) {
+  if (!confirm('Удалить эту запись из депозита?')) return;
+  try {
+    await api('/api/deposits/' + id, { method: 'DELETE' });
+    await refresh();
+  } catch(e) {
+    alert(e.message);
   }
 }
 
