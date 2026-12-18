@@ -99,7 +99,19 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
 
   <div id="tab-catalog" class="tab-content hidden">
     <section class="card">
-      <div class="row" style="margin-bottom:14px"><h2 style="margin:0">Каталог изделий</h2><button class="right" onclick="openProductModal(null)">+ Добавить изделие</button></div>
+      <div class="row" style="margin-bottom:14px;justify-content:space-between;">
+        <h2 style="margin:0">Каталог изделий</h2>
+        <div class="row" style="gap:8px;">
+          <select id="catalogSort" onchange="renderProducts();renderPickerList();" style="width:auto;min-height:38px;padding:6px 10px;font-size:13px;">
+            <option value="default">Сортировка: по умолчанию</option>
+            <option value="name_asc">Название: А → Я</option>
+            <option value="name_desc">Название: Я → А</option>
+            <option value="price_asc">Цена: сначала дешёвые</option>
+            <option value="price_desc">Цена: сначала дорогие</option>
+          </select>
+          <button onclick="openProductModal(null)">+ Добавить изделие</button>
+        </div>
+      </div>
       <div id="activeProducts" class="productgrid"></div>
       <div id="inactiveWrap" class="hidden" style="margin-top:22px"><h3>Отключённые изделия</h3><div id="inactiveProducts" class="productgrid"></div></div>
     </section>
@@ -302,10 +314,21 @@ var currentUser=null,appData=null,currentPickerRow=null,editPhotos=[],editCoverI
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS={packaging:{icon:'📦',label:'Упаковка',field:'packaging'},fastening:{icon:'🔗',label:'Крепление',field:'fastening'},clicker:{icon:'🎛',label:'Кликер / свитч',field:'clicker'},other:{icon:'📎',label:'Другое',field:null}};
+const CATS={packaging:{icon:'📦',label:'Упаковка'},fastening:{icon:'🔗',label:'Крепление'},clicker:{icon:'🎛',label:'Кликер / свитч'},other:{icon:'📎',label:'Другое'}};
 const cover=p=>p.photo||(Array.isArray(p.photos)&&p.photos.length?p.photos[0]:null);
 const photosOf=p=>Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[]);
 function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[×]/g,'x').replace(/[х]/g,'x').replace(/[.,\-_/\\()]/g,' ').replace(/\s+/g,' ').trim()}
+
+function sortProductsList(list){
+  var el=$('catalogSort');
+  var mode=el?el.value:'default';
+  var arr=list.slice();
+  if(mode==='name_asc') arr.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
+  else if(mode==='name_desc') arr.sort(function(a,b){return String(b.name||'').localeCompare(String(a.name||''),'ru')});
+  else if(mode==='price_asc') arr.sort(function(a,b){return (Number(a.price)||0)-(Number(b.price)||0)||String(a.name||'').localeCompare(String(b.name||''),'ru')});
+  else if(mode==='price_desc') arr.sort(function(a,b){return (Number(b.price)||0)-(Number(a.price)||0)||String(a.name||'').localeCompare(String(b.name||''),'ru')});
+  return arr;
+}
 
 (function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t)})();
 function setThemeBtn(t){var b=$('themeBtn');if(b)b.textContent=t==='dark'?'☀️ Светлая':'🌙 Тёмная'}
@@ -436,7 +459,6 @@ function updateHints(){
   });
 }
 
-/* ===== НОВОЕ: окно выбора только из склада, по категории ===== */
 function openFieldPicker(targetId,cat){
   $('fpTarget').value=targetId;$('fpCat').value=cat;
   $('fieldPickerTitle').textContent='Выбрать: '+CATS[cat].label;
@@ -451,23 +473,17 @@ function renderFieldPicker(){
   var target=$( $('fpTarget').value );
   var cur=(target?target.value:'').trim();
   var q=($('fpSearch').value||'').toLowerCase().trim();
-
   var wh=((appData&&appData.warehouse)||[]).filter(function(w){return (w.category||'other')===cat});
   var curOnStock=false;
   if(cur) curOnStock=wh.some(function(w){return norm(w.name)===norm(cur)});
-
   var note=$('fpCurrentNote');
   if(cur && !curOnStock){
     note.textContent='Сейчас выбрано: «'+cur+'» — такого расходника нет на складе в разделе «'+CATS[cat].label+'».';
     note.classList.remove('hidden');
-  } else {
-    note.classList.add('hidden');
-  }
-
+  } else { note.classList.add('hidden'); }
   var list=wh.slice();
   if(q) list=list.filter(function(w){return String(w.name||'').toLowerCase().indexOf(q)>=0});
   list.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
-
   if(!list.length){
     if(!wh.length){
       $('fpList').innerHTML='<p class="muted" style="text-align:center;padding:8px 0;">На складе в разделе «'+esc(CATS[cat].label)+'» пока ничего нет. Добавь расходники на вкладке «Склад» или впиши своё ниже.</p>';
@@ -476,7 +492,6 @@ function renderFieldPicker(){
     }
     return;
   }
-
   $('fpList').innerHTML=list.map(function(w){
     var q2=Number(w.quantity)||0, m=Number(w.minQty)||0;
     var cls='st-ok',mcls='',mt='остаток: '+q2+' шт.';
@@ -532,7 +547,7 @@ function closeToyPicker(){$('toyPickerModal').classList.add('hidden');currentPic
 function renderPickerList(){
   if(!appData||!appData.products)return;
   var s=($('pickerSearch').value||'').toLowerCase();
-  var list=appData.products.filter(function(p){return p.active&&p.name.toLowerCase().indexOf(s)>=0});
+  var list=sortProductsList(appData.products.filter(function(p){return p.active&&p.name.toLowerCase().indexOf(s)>=0}));
   $('pickerGrid').innerHTML=list.map(function(p){
     var c=cover(p),cnt=photosOf(p).length,ph=c?'<img src="'+esc(c)+'" alt="" loading="lazy">':'<span>нет фото</span>';
     return '<div class="picker-card" onclick="selectToy(\''+p.id+'\')"><div class="productphoto"><div class="productphoto-inner">'+ph+(cnt>1?'<span class="photo-count-badge">📷 '+cnt+'</span>':'')+'</div></div><div class="productinfo"><div class="productname">'+esc(p.name)+'</div><div class="pricebadge">'+money(p.price)+' / шт.</div></div></div>';
@@ -569,7 +584,8 @@ function deleteShift(createdAt){
 
 function renderProducts(){
   var ps=(appData&&appData.products)||[];
-  var act=ps.filter(function(p){return p.active}),inact=ps.filter(function(p){return !p.active});
+  var act=sortProductsList(ps.filter(function(p){return p.active}));
+  var inact=sortProductsList(ps.filter(function(p){return !p.active}));
   $('activeProducts').innerHTML=act.map(productCard).join('')||'<p class="muted">Активных изделий пока нет. Нажми «+ Добавить изделие».</p>';
   $('inactiveWrap').classList.toggle('hidden',!inact.length);
   $('inactiveProducts').innerHTML=inact.map(productCard).join('');
