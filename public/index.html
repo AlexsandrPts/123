@@ -24,8 +24,8 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
 .balance-negative{color:#e11d48!important}.balance-positive{color:#167348!important}.deposit-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:10px}.deposit-row:last-child{border-bottom:0}.deposit-amount-pos{color:#167348;font-weight:700}.deposit-amount-neg{color:#e11d48;font-weight:700}
 .warehouse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.warehouse-card{border:2px solid var(--border);border-radius:14px;padding:14px;background:var(--product-bg);display:flex;flex-direction:column;gap:8px}.warehouse-card.status-ok{border-color:#315bd6;background:rgba(49,91,214,.06)}.warehouse-card.status-low{border-color:#f59e0b;background:rgba(245,158,11,.1)}.warehouse-card.status-out{border-color:#e11d48;background:rgba(225,29,72,.1)}.warehouse-qty{font-size:26px;font-weight:800;line-height:1.1}.warehouse-badge{font-size:12px;font-weight:700;padding:4px 8px;border-radius:20px;white-space:nowrap}.warehouse-badge.ok{background:rgba(49,91,214,.15);color:#315bd6}.warehouse-badge.low{background:rgba(245,158,11,.2);color:#b45309}.warehouse-badge.out{background:rgba(225,29,72,.18);color:#e11d48}.warehouse-actions{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}.warehouse-actions button{flex:1;min-width:0;padding:6px 8px;min-height:30px;font-size:12px}.legend-row{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:14px;color:var(--muted)}.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .warehouse-section{margin-bottom:22px}.warehouse-section h3{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.fp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--product-bg);color:var(--text);cursor:pointer;text-align:left;min-height:auto;font-weight:500}.fp-item:hover{border-color:#315bd6;background:var(--stat-bg)}.fp-item.current{border-color:#315bd6;background:rgba(49,91,214,.08)}.fp-item .nm{font-weight:650}.fp-item .mt{font-size:12px;color:var(--muted);white-space:nowrap}
-.fp-list{max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.fp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--product-bg);color:var(--text);cursor:pointer;text-align:left;min-height:auto;font-weight:500}.fp-item:hover{border-color:#315bd6;background:var(--stat-bg)}.fp-item.current{border-color:#315bd6;background:rgba(49,91,214,.08)}.fp-item .nm{font-weight:650}.fp-item .mt{font-size:12px;color:var(--muted);white-space:nowrap}.fp-item.st-ok{border-left:4px solid #315bd6}.fp-item.st-low{border-left:4px solid #f59e0b}.fp-item.st-out{border-left:4px solid #e11d48}.fp-item .mt.low{color:#b45309}.fp-item .mt.out{color:#e11d48}
+.fp-list{max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.fp-current-note{font-size:12px;color:#b45309;background:rgba(245,158,11,.1);border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;margin-bottom:10px}
 @media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.warehouse-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px}.tabs-nav{gap:4px;padding-bottom:8px}.tab-btn{padding:6px 12px;font-size:14px}.picker-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.photo-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}.shop-hero{margin:-14px -16px 16px}.banner{height:130px}.avatar{width:54px;height:54px;font-size:18px;margin-top:-32px}.shop-title h1{font-size:17px}}
 </style>
 </head>
@@ -232,7 +232,8 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
   <div class="modalbox" style="max-width:560px;">
     <div class="row" style="justify-content:space-between;margin-bottom:14px;"><h2 id="fieldPickerTitle" style="margin:0;">Выберите значение</h2><button class="secondary small" onclick="closeFieldPicker()">✕ Закрыть</button></div>
     <input type="hidden" id="fpTarget"><input type="hidden" id="fpCat">
-    <input type="text" id="fpSearch" placeholder="Поиск..." oninput="renderFieldPicker()" style="margin-bottom:12px;" autocomplete="off">
+    <div id="fpCurrentNote" class="fp-current-note hidden"></div>
+    <input type="text" id="fpSearch" placeholder="Поиск по складу..." oninput="renderFieldPicker()" style="margin-bottom:12px;" autocomplete="off">
     <div id="fpList" class="fp-list"></div>
     <div class="row" style="gap:8px;margin-top:12px;"><input type="text" id="fpNew" placeholder="Или впиши своё..." onkeydown="if(event.key==='Enter'){event.preventDefault();fpApplyNew();}" style="flex:1;" spellcheck="true" lang="ru"><button onclick="fpApplyNew()">Использовать</button></div>
     <div class="modal-actions"><button class="secondary" onclick="fpClear()">Очистить (без значения)</button><button class="secondary" onclick="closeFieldPicker()">Отмена</button></div>
@@ -302,14 +303,11 @@ const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS={packaging:{icon:'📦',label:'Упаковка',field:'packaging'},fastening:{icon:'🔗',label:'Крепление',field:'fastening'},clicker:{icon:'🎛',label:'Кликер / свитч',field:'clicker'},other:{icon:'📎',label:'Другое',field:null}};
-const DEFAULTS={packaging:['Коробка малая','Коробка большая','Пакет 7×10','Пакет 10×10','Пакет 7×11'],fastening:['Брелок','Цепочка','Карабин','Клипса'],clicker:['Синий','Чёрный','Белый','Красный','Без кликера']};
 const cover=p=>p.photo||(Array.isArray(p.photos)&&p.photos.length?p.photos[0]:null);
 const photosOf=p=>Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[]);
 function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[×]/g,'x').replace(/[х]/g,'x').replace(/[.,\-_/\\()]/g,' ').replace(/\s+/g,' ').trim()}
-function lev(a,b){a=String(a||'');b=String(b||'');if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;var v=[],i,j;for(j=0;j<=b.length;j++)v[j]=j;for(i=1;i<=a.length;i++){var pr=v[0];v[0]=i;for(j=1;j<=b.length;j++){var t=v[j],c=a[i-1]===b[j-1]?0:1;v[j]=Math.min(v[j]+1,v[j-1]+1,pr+c);pr=t}}return v[b.length]}
-function matchField(f,list){var k=norm(f);if(!k||!list||!list.length)return null;for(var i=0;i<list.length;i++)if(norm(list[i].name)===k)return list[i];var sc=[];for(i=0;i<list.length;i++){var w=list[i],wk=norm(w.name);if(!wk)continue;var mn=Math.min(wk.length,k.length),mx=Math.max(wk.length,k.length);if(mn>=3&&(wk.indexOf(k)>=0||k.indexOf(wk)>=0)){sc.push({w:w,s:Math.abs(wk.length-k.length)});continue}if(mn>=4){var d=lev(wk,k);if(d<=1)sc.push({w:w,s:10+d});else if(mx>=8&&d<=2&&d<=mx*.25)sc.push({w:w,s:20+d})}}if(!sc.length)return null;sc.sort(function(a,b){return a.s-b.s});if(sc.length>1&&sc[0].s===sc[1].s)return null;return sc[0].w}
 
-(function theme(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t)})();
+(function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t)})();
 function setThemeBtn(t){var b=$('themeBtn');if(b)b.textContent=t==='dark'?'☀️ Светлая':'🌙 Тёмная'}
 function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);setThemeBtn(n)}
 
@@ -342,8 +340,6 @@ async function showApp(){
 function updateSuggestions(){
   if(!appData)return;
   var all=[];
-  Object.keys(DEFAULTS).forEach(function(k){DEFAULTS[k].forEach(function(v){if(all.indexOf(v)<0)all.push(v)})});
-  (appData.products||[]).forEach(function(p){[p.packaging,p.fastening,p.clicker].forEach(function(v){if(v&&all.indexOf(v)<0)all.push(v)})});
   (appData.warehouse||[]).forEach(function(w){if(w.name&&all.indexOf(w.name)<0)all.push(w.name)});
   var el=$('whSuggest');if(el)el.innerHTML=all.map(function(v){return '<option value="'+esc(v)+'">'}).join('');
 }
@@ -359,7 +355,7 @@ function renderBranding(){
 
 async function refresh(){
   appData=await api('/api/data');
-  var users=appData.users||[],products=appData.products||[],entries=appData.entries||[],deposits=appData.deposits||[],wh=appData.warehouse||[];
+  var users=appData.users||[],products=appData.products||[],entries=appData.entries||[],deposits=appData.deposits||[];
   updateSuggestions();renderBranding();
   var qty=entries.reduce(function(s,e){return s+e.quantity},0),total=entries.reduce(function(s,e){return s+e.total},0);
   $('allQty').textContent=qty.toLocaleString('ru-RU');$('allMoney').textContent=money(total);$('allEntries').textContent=entries.length;
@@ -433,30 +429,62 @@ function deleteWarehouseItem(id){openConfirm('Удалить расходник?
 function updateHints(){
   [['editPackaging','hintPackaging'],['editFastening','hintFastening'],['editClicker','hintClicker']].forEach(function(pr){
     var inp=$(pr[0]),h=$(pr[1]);if(!inp||!h)return;var v=(inp.value||'').trim();if(!v){h.textContent='';return}
-    var w=matchField(v,(appData&&appData.warehouse)||[]);
+    var list=(appData&&appData.warehouse)||[];
+    var w=list.find(function(x){return norm(x.name)===norm(v)});
     if(w){h.style.color='var(--muted)';h.textContent='✓ Связано со складом: «'+w.name+'» — остаток '+w.quantity+' шт.'}
-    else{h.style.color='#b45309';h.textContent='⚠ На складе не найден расходник с таким названием — списание не сработает.'}
+    else{h.style.color='#b45309';h.textContent='⚠ Такого расходника нет на складе — списание не сработает.'}
   });
 }
 
+/* ===== НОВОЕ: окно выбора только из склада, по категории ===== */
 function openFieldPicker(targetId,cat){
   $('fpTarget').value=targetId;$('fpCat').value=cat;
   $('fieldPickerTitle').textContent='Выбрать: '+CATS[cat].label;
   $('fpSearch').value='';$('fpNew').value='';
+  $('fpCurrentNote').classList.add('hidden');
   renderFieldPicker();
   $('fieldPickerModal').classList.remove('hidden');
   setTimeout(function(){$('fpSearch').focus()},100);
 }
 function renderFieldPicker(){
-  var cat=$('fpCat').value,field=CATS[cat].field,target=$( $('fpTarget').value ),cur=target?target.value:'';
-  var q=($('fpSearch').value||'').toLowerCase();
-  var seen={},items=[];
-  function push(val,meta){if(!val)return;var k=norm(val);if(seen[k])return;seen[k]=1;items.push({val:val,meta:meta||''})}
-  ((appData&&appData.warehouse)||[]).forEach(function(w){if((w.category||'other')===cat)push(w.name,'остаток: '+w.quantity+' шт.')});
-  (DEFAULTS[cat]||[]).forEach(function(v){push(v,'')});
-  ((appData&&appData.products)||[]).forEach(function(p){if(field&&p[field])push(p[field],'используется')});
-  if(q)items=items.filter(function(i){return i.val.toLowerCase().indexOf(q)>=0});
-  $('fpList').innerHTML=items.length?items.map(function(i){return '<button type="button" class="fp-item '+(cur&&norm(cur)===norm(i.val)?'current':'')+'" onclick="fpPick(\''+esc(i.val).replace(/'/g,"\\'")+'\')"><span class="nm">'+esc(i.val)+'</span>'+(i.meta?'<span class="mt">'+esc(i.meta)+'</span>':'')+'</button>'}).join(''):'<p class="muted" style="text-align:center;">Ничего не найдено</p>';
+  var cat=$('fpCat').value;
+  var target=$( $('fpTarget').value );
+  var cur=(target?target.value:'').trim();
+  var q=($('fpSearch').value||'').toLowerCase().trim();
+
+  var wh=((appData&&appData.warehouse)||[]).filter(function(w){return (w.category||'other')===cat});
+  var curOnStock=false;
+  if(cur) curOnStock=wh.some(function(w){return norm(w.name)===norm(cur)});
+
+  var note=$('fpCurrentNote');
+  if(cur && !curOnStock){
+    note.textContent='Сейчас выбрано: «'+cur+'» — такого расходника нет на складе в разделе «'+CATS[cat].label+'».';
+    note.classList.remove('hidden');
+  } else {
+    note.classList.add('hidden');
+  }
+
+  var list=wh.slice();
+  if(q) list=list.filter(function(w){return String(w.name||'').toLowerCase().indexOf(q)>=0});
+  list.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
+
+  if(!list.length){
+    if(!wh.length){
+      $('fpList').innerHTML='<p class="muted" style="text-align:center;padding:8px 0;">На складе в разделе «'+esc(CATS[cat].label)+'» пока ничего нет. Добавь расходники на вкладке «Склад» или впиши своё ниже.</p>';
+    } else {
+      $('fpList').innerHTML='<p class="muted" style="text-align:center;">По запросу ничего не найдено на складе.</p>';
+    }
+    return;
+  }
+
+  $('fpList').innerHTML=list.map(function(w){
+    var q2=Number(w.quantity)||0, m=Number(w.minQty)||0;
+    var cls='st-ok',mcls='',mt='остаток: '+q2+' шт.';
+    if(q2<=0){cls='st-out';mcls='out';mt='нет на складе'}
+    else if(q2<=m){cls='st-low';mcls='low';mt='заканчивается · '+q2+' шт.'}
+    var isCur=cur&&norm(w.name)===norm(cur);
+    return '<button type="button" class="fp-item '+cls+' '+(isCur?'current':'')+'" onclick="fpPick(\''+esc(w.name).replace(/'/g,"\\'")+'\')"><span class="nm">'+esc(w.name)+'</span><span class="mt '+mcls+'">'+esc(mt)+'</span></button>';
+  }).join('');
 }
 function fpPick(v){var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();closeFieldPicker()}
 function fpApplyNew(){var v=$('fpNew').value.trim();if(!v)return;var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();closeFieldPicker()}
