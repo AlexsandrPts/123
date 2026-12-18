@@ -582,6 +582,20 @@ function deleteShift(createdAt){
   });
 }
 
+/* ===== УДАЛЕНИЕ ИЗДЕЛИЯ ===== */
+function deleteProduct(id){
+  var p=(appData.products||[]).find(function(x){return x.id===id});
+  if(!p) return;
+  var used=(appData.entries||[]).some(function(e){return e.productId===id});
+  var txt = used
+    ? '«'+p.name+'» будет удалено из каталога. В истории смен останутся прежние записи (название, цена, упаковка) — статистика и зарплаты не изменятся. Фотографии изделия будут удалены.'
+    : '«'+p.name+'» будет полностью удалено из каталога вместе с фотографиями.';
+  openConfirm('Удалить изделие?', txt, 'Удалить', async function(){
+    try{ await api('/api/products/'+id,{method:'DELETE'}); await refresh(); }
+    catch(e){ openAlert('Ошибка', e.message); }
+  });
+}
+
 function renderProducts(){
   var ps=(appData&&appData.products)||[];
   var act=sortProductsList(ps.filter(function(p){return p.active}));
@@ -595,7 +609,7 @@ function productCard(p){
   if(p.packaging)mt.push('<span>📦 '+esc(p.packaging)+'</span>');
   if(p.fastening)mt.push('<span>🔗 '+esc(p.fastening)+'</span>');
   if(p.clicker)mt.push('<span>🎛 '+esc(p.clicker)+'</span>');
-  return '<div class="productcard"><div class="productphoto" onclick="openGallery(\''+p.id+'\')" style="cursor:pointer;"><div class="productphoto-inner">'+ph+(cnt>1?'<span class="photo-count-badge">📷 '+cnt+'</span>':'')+'</div></div><div class="productinfo"><div class="productname">'+esc(p.name)+'</div><div class="pricebadge">'+money(p.price)+' / шт.</div><div class="productmeta">'+(mt.join('')||'<span class="muted">упаковка и крепление не заданы</span>')+'</div><div class="productactions"><button class="secondary" onclick="openProductModal(\''+p.id+'\')">Изменить</button><button class="secondary" onclick="toggleProduct(\''+p.id+'\','+(!p.active)+')">'+(p.active?'Отключить':'Вернуть')+'</button></div></div></div>';
+  return '<div class="productcard"><div class="productphoto" onclick="openGallery(\''+p.id+'\')" style="cursor:pointer;"><div class="productphoto-inner">'+ph+(cnt>1?'<span class="photo-count-badge">📷 '+cnt+'</span>':'')+'</div></div><div class="productinfo"><div class="productname">'+esc(p.name)+'</div><div class="pricebadge">'+money(p.price)+' / шт.</div><div class="productmeta">'+(mt.join('')||'<span class="muted">упаковка и крепление не заданы</span>')+'</div><div class="productactions"><button class="secondary" onclick="openProductModal(\''+p.id+'\')">Изменить</button><button class="secondary" onclick="toggleProduct(\''+p.id+'\','+(!p.active)+')">'+(p.active?'Отключить':'Вернуть')+'</button></div><div style="margin-top:4px;"><button class="danger small" style="width:100%;" onclick="deleteProduct(\''+p.id+'\')">Удалить</button></div></div></div>';
 }
 
 function renderPhotos(){
