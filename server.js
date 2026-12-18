@@ -81,6 +81,14 @@ function migrateData(db) {
     if (p.fastening === undefined) { p.fastening = ''; changed = true; }
     if ('stockStatus' in p) { delete p.stockStatus; changed = true; }
   }
+
+  for (const e of db.entries) {
+    if (e.paid === undefined) {
+      e.paid = false;
+      changed = true;
+    }
+  }
+
   return changed;
 }
 
@@ -409,12 +417,31 @@ app.post('/api/entries', auth, (req, res) => {
       productName: product.name, price: product.price,
       packaging: product.packaging || '', fastening: product.fastening || '',
       quantity: qty, total: Math.round(product.price * qty * 100) / 100,
-      date, note, createdAt
+      date, note, createdAt,
+      paid: false
     });
   }
   db.entries.push(...newEntries);
   saveDb();
   res.json({ entries: newEntries });
+});
+
+app.patch('/api/shifts/payment', auth, adminOnly, (req, res) => {
+  const createdAt = String(req.body?.createdAt || '');
+  const paid = Boolean(req.body?.paid);
+  if (!createdAt) return res.status(400).json({ error: 'Не указана смена.' });
+
+  let count = 0;
+  for (const e of db.entries) {
+    if (e.createdAt === createdAt) {
+      e.paid = paid;
+      e.paidAt = paid ? new Date().toISOString() : null;
+      count++;
+    }
+  }
+  if (count === 0) return res.status(404).json({ error: 'Смена не найдена.' });
+  saveDb();
+  res.json({ ok: true, paid, updated: count });
 });
 
 app.delete('/api/entries/:id', auth, (req, res) => {
@@ -446,10 +473,14 @@ app.post('/api/admin/worker-pin', auth, adminOnly, (req, res) => {
 });
 
 app.get('/api/export.csv', auth, (req, res) => {
-  const rows = [['Дата', 'Работник', 'Изделие', 'Упаковка', 'Крепление', 'Количество', 'Цена за штуку', 'Сумма', 'Комментарий']];
+  const rows = [['Дата', 'Работник', 'Изделие', 'Упаковка', 'Крепление', 'Количество', 'Цена за штуку', 'Сумма', 'Комментарий', 'Выплачено']];
   for (const e of db.entries.slice().sort((a, b) => a.date.localeCompare(b.date))) {
     const u = db.users.find(x => x.id === e.userId);
-    rows.push([e.date, u?.name || 'Удалённый пользователь', e.productName, e.packaging || '', e.fastening || '', e.quantity, e.price, e.total, e.note || '']);
+    rows.push([
+      e.date, u?.name || 'Удалённый пользователь', e.productName,
+      e.packaging || '', e.fastening || '', e.quantity, e.price, e.total,
+      e.note || '', e.paid ? 'Да' : 'Нет'
+    ]);
   }
   const csv = '\uFEFF' + rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
