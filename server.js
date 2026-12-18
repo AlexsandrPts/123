@@ -176,11 +176,12 @@ app.patch('/api/products/:id',auth,adminOnly,(req,res)=>{
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
 });
 
+/* УДАЛЕНИЕ ИЗДЕЛИЯ — теперь разрешено всегда, история смен сохраняется (там снимки) */
 app.delete('/api/products/:id',auth,adminOnly,(req,res)=>{
-  if(db.entries.some(e=>e.productId===req.params.id))return res.status(400).json({error:'Изделие уже есть в истории. Отключи его вместо удаления.'});
   const p=db.products.find(x=>x.id===req.params.id);if(!p)return res.status(404).json({error:'Изделие не найдено.'});
   (Array.isArray(p.photos)&&p.photos.length?p.photos:(p.photo?[p.photo]:[])).forEach(delPhoto);
-  db.products=db.products.filter(x=>x.id!==req.params.id);saveDb();res.json({ok:true});
+  db.products=db.products.filter(x=>x.id!==req.params.id);
+  saveDb();res.json({ok:true});
 });
 
 app.post('/api/entries',auth,(req,res)=>{
