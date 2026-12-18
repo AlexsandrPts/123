@@ -11,6 +11,7 @@ const IS_RAILWAY = !!process.env.PORT;
 const DATA_DIR = IS_RAILWAY ? '/data' : path.join(ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'database.json');
 const UPLOAD_DIR = IS_RAILWAY ? '/data/uploads/toys' : path.join(ROOT, 'public', 'uploads', 'toys');
+const BRAND_DIR = IS_RAILWAY ? '/data/uploads/brand' : path.join(ROOT, 'public', 'uploads', 'brand');
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 const MAX_PHOTOS = 10;
@@ -18,6 +19,7 @@ const MAX_PHOTOS = 10;
 try {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.mkdirSync(BRAND_DIR, { recursive: true });
 } catch (e) {
   console.error('Ошибка создания папок:', e.message);
 }
@@ -41,8 +43,89 @@ function defaultDb() {
     products: [],
     entries: [],
     deposits: [],
-    warehouse: []
+    warehouse: [],
+    branding: { banner: null, avatar: null }
   };
+}
+
+function normalizeKey(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[×]/g, 'x')
+    .replace(/[х]/g, 'x')
+    .replace(/[.,\-_/\\()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function levenshtein(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const v = new Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) v[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let prev = v[0];
+    v[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = v[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      v[j] = Math.min(v[j] + 1, v[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return v[b.length];
+}
+
+function matchWarehouseField(field, warehouseList) {
+  const key = normalizeKey(field);
+  if (!key || !Array.isArray(warehouseList) || !warehouseList.length) return null;
+
+  for (const w of warehouseList) {
+    if (normalizeKey(w.name) === key) return w;
+  }
+
+  const scored = [];
+  for (const w of warehouseList) {
+    const wk = normalizeKey(w.name);
+    if (!wk) continue;
+    const minLen = Math.min(wk.length, key.length);
+    const maxLen = Math.max(wk.length, key.length);
+    if (minLen >= 3 && (wk.includes(key) || key.includes(wk))) {
+      scored.push({ w, score: Math.abs(wk.length - key.length) });
+      continue;
+    }
+    if (minLen >= 4) {
+      const d = levenshtein(wk, key);
+      if (d <= 1) scored.push({ w, score: 10 + d });
+      else if (maxLen >= 8 && d <= 2 && d <= maxLen * 0.25) scored.push({ w, score: 20 + d });
+    }
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => a.score - b.score);
+  if (scored.length > 1 && scored[0].score === scored[1].score) return null;
+  return scored[0].w;
+}
+
+function calculateWarehouseUsage(warehouseList, entries) {
+  const usage = {};
+  for (const w of warehouseList) usage[w.id] = 0;
+  for (const e of entries || []) {
+    const qty = Number(e.quantity) || 0;
+    if (qty <= 0) continue;
+    const matchedIds = new Set();
+    for (const field of [e.packaging, e.fastening, e.clicker]) {
+      if (!field) continue;
+      const w = matchWarehouseField(field, warehouseList);
+      if (w) matchedIds.add(w.id);
+    }
+    for (const wid of matchedIds) {
+      usage[wid] = (usage[wid] || 0) + qty;
+    }
+  }
+  return usage;
 }
 
 function migrateData(db) {
@@ -81,26 +164,34 @@ function migrateData(db) {
     }
     if (p.packaging === undefined) { p.packaging = ''; changed = true; }
     if (p.fastening === undefined) { p.fastening = ''; changed = true; }
+    if (p.clicker === undefined) { p.clicker = ''; changed = true; }
     if ('stockStatus' in p) { delete p.stockStatus; changed = true; }
   }
 
   for (const e of db.entries) {
     if ('paid' in e) { delete e.paid; changed = true; }
     if ('paidAt' in e) { delete e.paidAt; changed = true; }
+    if (e.clicker === undefined) { e.clicker = ''; changed = true; }
   }
 
-  if (!Array.isArray(db.deposits)) {
-    db.deposits = [];
-    changed = true;
-  }
+  if (!Array.isArray(db.deposits)) { db.deposits = []; changed = true; }
+  if (!Array.isArray(db.warehouse)) { db.warehouse = []; changed = true; }
 
-  if (!Array.isArray(db.warehouse)) {
-    db.warehouse = [];
-    changed = true;
-  }
   for (const w of db.warehouse) {
-    if (w.quantity === undefined) { w.quantity = 0; changed = true; }
+    if (w.received === undefined) {
+      w.received = Number(w.quantity !== undefined ? w.quantity : 0);
+      changed = true;
+    }
     if (w.minQty === undefined) { w.minQty = 10; changed = true; }
+    if ('quantity' in w) { delete w.quantity; changed = true; }
+  }
+
+  if (!db.branding || typeof db.branding !== 'object') {
+    db.branding = { banner: null, avatar: null };
+    changed = true;
+  } else {
+    if (db.branding.banner === undefined) { db.branding.banner = null; changed = true; }
+    if (db.branding.avatar === undefined) { db.branding.avatar = null; changed = true; }
   }
 
   return changed;
@@ -150,6 +241,7 @@ setInterval(cleanSessions, 60 * 60 * 1000).unref();
 app.use(express.json({ limit: '50mb' }));
 app.use(express.static(path.join(ROOT, 'public')));
 app.use('/uploads/toys', express.static(UPLOAD_DIR));
+app.use('/uploads/brand', express.static(BRAND_DIR));
 
 function auth(req, res, next) {
   const token = req.headers.cookie?.split(';').map(x => x.trim()).find(x => x.startsWith('toy_session='))?.slice('toy_session='.length);
@@ -172,7 +264,7 @@ function safeUser(u) { return { id: u.id, name: u.name, role: u.role }; }
 function validPin(pin) { return typeof pin === 'string' && /^\d{4,8}$/.test(pin); }
 function id() { return crypto.randomUUID(); }
 
-function savePhotoFromDataUrl(dataUrl) {
+function saveImageFromDataUrl(dataUrl, dir, urlPrefix) {
   if (typeof dataUrl !== 'string') return null;
   const m = dataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
   if (!m) return null;
@@ -180,22 +272,26 @@ function savePhotoFromDataUrl(dataUrl) {
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length === 0) return null;
   if (buf.length > PHOTO_MAX_BYTES) {
-    const err = new Error('Фото слишком большое (максимум 8 МБ).');
+    const err = new Error('Изображение слишком большое (максимум 8 МБ).');
     err.status = 400;
     throw err;
   }
   const filename = `${crypto.randomUUID()}.${ext}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, filename), buf);
-  return `/uploads/toys/${filename}`;
+  fs.writeFileSync(path.join(dir, filename), buf);
+  return `${urlPrefix}/${filename}`;
 }
 
-function deletePhotoIfLocal(photoPath) {
+function deleteImageIfLocal(photoPath, dir, urlPrefix) {
   if (!photoPath || typeof photoPath !== 'string') return;
-  if (!/^\/uploads\/toys\/[A-Za-z0-9._-]+$/.test(photoPath)) return;
+  if (!photoPath.startsWith(urlPrefix + '/')) return;
   const filename = path.basename(photoPath);
-  const filepath = path.join(UPLOAD_DIR, filename);
+  const filepath = path.join(dir, filename);
   try { if (fs.existsSync(filepath)) fs.unlinkSync(filepath); } catch (e) {}
 }
+
+function savePhotoFromDataUrl(dataUrl) { return saveImageFromDataUrl(dataUrl, UPLOAD_DIR, '/uploads/toys'); }
+function deletePhotoIfLocal(photoPath) { deleteImageIfLocal(photoPath, UPLOAD_DIR, '/uploads/toys'); }
+function deleteBrandIfLocal(photoPath) { deleteImageIfLocal(photoPath, BRAND_DIR, '/uploads/brand'); }
 
 function processPhotosInput(photosInput, coverIndexInput, coverPhotoInput) {
   if (!Array.isArray(photosInput)) {
@@ -244,17 +340,6 @@ function processPhotosInput(photosInput, coverIndexInput, coverPhotoInput) {
   return { photos: finalPhotos, photo: finalCover, newlySaved };
 }
 
-function adjustWarehouseByName(name, delta) {
-  if (!name || typeof name !== 'string') return;
-  const key = name.trim().toLowerCase();
-  if (!key) return;
-  for (const w of db.warehouse) {
-    if (String(w.name || '').trim().toLowerCase() === key) {
-      w.quantity = Math.round(((Number(w.quantity) || 0) + delta) * 100) / 100;
-    }
-  }
-}
-
 app.get('/api/status', (req, res) => res.json({ ok: true, app: 'Учёт игрушек' }));
 
 app.post('/api/login', (req, res) => {
@@ -284,6 +369,7 @@ app.get('/api/data', auth, (req, res) => {
     return {
       id: p.id, name: p.name, price: p.price, active: p.active,
       packaging: p.packaging || '', fastening: p.fastening || '',
+      clicker: p.clicker || '',
       photos, photo: cover
     };
   });
@@ -293,8 +379,23 @@ app.get('/api/data', auth, (req, res) => {
   const deposits = (db.deposits || []).slice().sort((a, b) =>
     String(b.createdAt).localeCompare(String(a.createdAt))
   );
-  const warehouse = (db.warehouse || []).slice();
-  res.json({ users, products, entries, deposits, warehouse, currentUser: safeUser(req.user) });
+
+  const usage = calculateWarehouseUsage(db.warehouse, db.entries);
+  const warehouse = (db.warehouse || []).map(w => {
+    const received = Number(w.received ?? 0);
+    const used = Number(usage[w.id] || 0);
+    return {
+      id: w.id,
+      name: w.name,
+      received: Math.round(received * 100) / 100,
+      used: Math.round(used * 100) / 100,
+      quantity: Math.round((received - used) * 100) / 100,
+      minQty: Number(w.minQty ?? 10),
+      createdAt: w.createdAt
+    };
+  });
+
+  res.json({ users, products, entries, deposits, warehouse, branding: db.branding || { banner: null, avatar: null }, currentUser: safeUser(req.user) });
 });
 
 app.post('/api/products', auth, adminOnly, (req, res) => {
@@ -303,6 +404,7 @@ app.post('/api/products', auth, adminOnly, (req, res) => {
     const price = Number(req.body?.price);
     const packaging = String(req.body?.packaging || '').trim().slice(0, 100);
     const fastening = String(req.body?.fastening || '').trim().slice(0, 100);
+    const clicker = String(req.body?.clicker || '').trim().slice(0, 100);
     if (!name || name.length > 80 || !Number.isFinite(price) || price < 0 || price > 10000000) {
       return res.status(400).json({ error: 'Проверь название изделия и расценку.' });
     }
@@ -320,7 +422,7 @@ app.post('/api/products', auth, adminOnly, (req, res) => {
     const product = {
       id: id(), name,
       price: Math.round(price * 100) / 100,
-      packaging, fastening,
+      packaging, fastening, clicker,
       photos: proc.photos,
       photo: proc.photo,
       active: true
@@ -341,6 +443,7 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
     const active = req.body?.active === undefined ? product.active : Boolean(req.body.active);
     const packaging = req.body?.packaging === undefined ? product.packaging : String(req.body.packaging).trim().slice(0, 100);
     const fastening = req.body?.fastening === undefined ? product.fastening : String(req.body.fastening).trim().slice(0, 100);
+    const clicker = req.body?.clicker === undefined ? product.clicker : String(req.body.clicker).trim().slice(0, 100);
 
     if (!name || name.length > 80 || !Number.isFinite(price) || price < 0 || price > 10000000) {
       return res.status(400).json({ error: 'Проверь название изделия и расценку.' });
@@ -393,6 +496,7 @@ app.patch('/api/products/:id', auth, adminOnly, (req, res) => {
     product.price = Math.round(price * 100) / 100;
     product.packaging = packaging;
     product.fastening = fastening;
+    product.clicker = clicker;
     product.active = active;
     product.photos = finalPhotos;
     product.photo = finalCover;
@@ -445,17 +549,13 @@ app.post('/api/entries', auth, (req, res) => {
       id: id(), userId: req.user.id, productId: product.id,
       productName: product.name, price: product.price,
       packaging: product.packaging || '', fastening: product.fastening || '',
+      clicker: product.clicker || '',
       quantity: qty, total: Math.round(product.price * qty * 100) / 100,
       date, note, createdAt
     });
   }
 
   db.entries.push(...newEntries);
-  for (const e of newEntries) {
-    if (e.packaging) adjustWarehouseByName(e.packaging, -e.quantity);
-    if (e.fastening) adjustWarehouseByName(e.fastening, -e.quantity);
-  }
-
   saveDb();
   res.json({ entries: newEntries });
 });
@@ -499,20 +599,24 @@ app.delete('/api/deposits/:id', auth, adminOnly, (req, res) => {
 app.post('/api/warehouse', auth, adminOnly, (req, res) => {
   try {
     const name = String(req.body?.name || '').trim().slice(0, 100);
-    const quantity = Number(req.body?.quantity);
+    const quantityInput = Number(req.body?.quantity);
     const minQty = req.body?.minQty === undefined ? 10 : Number(req.body.minQty);
 
     if (!name) return res.status(400).json({ error: 'Укажи название расходника.' });
-    if (!Number.isFinite(quantity)) return res.status(400).json({ error: 'Укажи корректное количество.' });
+    if (!Number.isFinite(quantityInput)) return res.status(400).json({ error: 'Укажи корректное количество.' });
     if (!Number.isFinite(minQty) || minQty < 0) return res.status(400).json({ error: 'Укажи корректный порог "заканчивается".' });
 
-    const exists = db.warehouse.some(w => String(w.name || '').trim().toLowerCase() === name.toLowerCase());
+    const exists = db.warehouse.some(w => normalizeKey(w.name) === normalizeKey(name));
     if (exists) return res.status(400).json({ error: 'Такой расходник уже есть на складе. Отредактируй его количество.' });
+
+    const tempList = [{ id: 'temp', name }];
+    const usageNow = calculateWarehouseUsage(tempList, db.entries);
+    const alreadyUsed = usageNow['temp'] || 0;
 
     const item = {
       id: id(),
       name,
-      quantity: Math.round(quantity * 100) / 100,
+      received: Math.round((quantityInput + alreadyUsed) * 100) / 100,
       minQty: Math.round(minQty * 100) / 100,
       createdAt: new Date().toISOString()
     };
@@ -530,19 +634,41 @@ app.patch('/api/warehouse/:id', auth, adminOnly, (req, res) => {
     if (!item) return res.status(404).json({ error: 'Расходник не найден.' });
 
     const name = req.body?.name === undefined ? item.name : String(req.body.name).trim().slice(0, 100);
-    const quantity = req.body?.quantity === undefined ? item.quantity : Number(req.body.quantity);
     const minQty = req.body?.minQty === undefined ? item.minQty : Number(req.body.minQty);
 
     if (!name) return res.status(400).json({ error: 'Укажи название расходника.' });
-    if (!Number.isFinite(quantity)) return res.status(400).json({ error: 'Укажи корректное количество.' });
     if (!Number.isFinite(minQty) || minQty < 0) return res.status(400).json({ error: 'Укажи корректный порог.' });
 
-    const dup = db.warehouse.some(w => w.id !== item.id && String(w.name || '').trim().toLowerCase() === name.toLowerCase());
+    const dup = db.warehouse.some(w => w.id !== item.id && normalizeKey(w.name) === normalizeKey(name));
     if (dup) return res.status(400).json({ error: 'Расходник с таким названием уже есть.' });
 
+    const tempList = db.warehouse.map(w => w.id === item.id ? { ...w, name } : w);
+    const usage = calculateWarehouseUsage(tempList, db.entries);
+    const usedNow = usage[item.id] || 0;
+
+    if (req.body?.quantity !== undefined) {
+      const quantityInput = Number(req.body.quantity);
+      if (!Number.isFinite(quantityInput)) return res.status(400).json({ error: 'Укажи корректное количество.' });
+      item.received = Math.round((quantityInput + usedNow) * 100) / 100;
+    }
+
     item.name = name;
-    item.quantity = Math.round(quantity * 100) / 100;
     item.minQty = Math.round(minQty * 100) / 100;
+
+    saveDb();
+    res.json({ item });
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
+  }
+});
+
+app.post('/api/warehouse/:id/receive', auth, adminOnly, (req, res) => {
+  try {
+    const item = db.warehouse.find(w => w.id === req.params.id);
+    if (!item) return res.status(404).json({ error: 'Расходник не найден.' });
+    const add = Number(req.body?.add);
+    if (!Number.isFinite(add) || add <= 0) return res.status(400).json({ error: 'Введи положительное число.' });
+    item.received = Math.round(((Number(item.received) || 0) + add) * 100) / 100;
     saveDb();
     res.json({ item });
   } catch (e) {
@@ -558,15 +684,42 @@ app.delete('/api/warehouse/:id', auth, adminOnly, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/branding', auth, adminOnly, (req, res) => {
+  try {
+    if (!db.branding) db.branding = { banner: null, avatar: null };
+    let changed = false;
+
+    for (const key of ['banner', 'avatar']) {
+      if (req.body && req.body[key] !== undefined) {
+        const val = req.body[key];
+        const old = db.branding[key];
+        if (val === null || val === '') {
+          if (old) deleteBrandIfLocal(old);
+          db.branding[key] = null;
+          changed = true;
+        } else {
+          const saved = saveImageFromDataUrl(val, BRAND_DIR, '/uploads/brand');
+          if (!saved) return res.status(400).json({ error: 'Некорректный формат изображения.' });
+          if (old) deleteBrandIfLocal(old);
+          db.branding[key] = saved;
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) saveDb();
+    res.json({ branding: db.branding });
+  } catch (e) {
+    res.status(500).json({ error: 'Ошибка сервера: ' + e.message });
+  }
+});
+
 app.delete('/api/entries/:id', auth, (req, res) => {
   const entry = db.entries.find(e => e.id === req.params.id);
   if (!entry) return res.status(404).json({ error: 'Запись не найдена.' });
   if (req.user.role !== 'admin' && entry.userId !== req.user.id) {
     return res.status(403).json({ error: 'Можно удалять только свои записи.' });
   }
-
-  if (entry.packaging) adjustWarehouseByName(entry.packaging, entry.quantity);
-  if (entry.fastening) adjustWarehouseByName(entry.fastening, entry.quantity);
 
   db.entries = db.entries.filter(e => e.id !== req.params.id);
   saveDb(); res.json({ ok: true });
@@ -591,12 +744,13 @@ app.post('/api/admin/worker-pin', auth, adminOnly, (req, res) => {
 });
 
 app.get('/api/export.csv', auth, (req, res) => {
-  const rows = [['Дата', 'Работник', 'Изделие', 'Упаковка', 'Крепление', 'Количество', 'Цена за штуку', 'Сумма', 'Комментарий']];
+  const rows = [['Дата', 'Работник', 'Изделие', 'Упаковка', 'Крепление', 'Кликер', 'Количество', 'Цена за штуку', 'Сумма', 'Комментарий']];
   for (const e of db.entries.slice().sort((a, b) => a.date.localeCompare(b.date))) {
     const u = db.users.find(x => x.id === e.userId);
     rows.push([
       e.date, u?.name || 'Удалённый пользователь', e.productName,
-      e.packaging || '', e.fastening || '', e.quantity, e.price, e.total,
+      e.packaging || '', e.fastening || '', e.clicker || '',
+      e.quantity, e.price, e.total,
       e.note || ''
     ]);
   }
