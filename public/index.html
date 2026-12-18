@@ -138,6 +138,44 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .deposit-amount-pos { color: #167348; font-weight: 700; }
 .deposit-amount-neg { color: #e11d48; font-weight: 700; }
 
+/* Склад */
+.warehouse-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.warehouse-card {
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--product-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.warehouse-card.status-ok {
+  border-color: #315bd6;
+  background: rgba(49, 91, 214, 0.06);
+}
+.warehouse-card.status-low {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.10);
+}
+.warehouse-card.status-out {
+  border-color: #e11d48;
+  background: rgba(225, 29, 72, 0.10);
+}
+.warehouse-qty { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.warehouse-badge { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 20px; white-space: nowrap; }
+.warehouse-badge.ok { background: rgba(49, 91, 214, 0.15); color: #315bd6; }
+.warehouse-badge.low { background: rgba(245, 158, 11, 0.2); color: #b45309; }
+.warehouse-badge.out { background: rgba(225, 29, 72, 0.18); color: #e11d48; }
+[data-theme="dark"] .warehouse-badge.ok { color: #93c5fd; }
+[data-theme="dark"] .warehouse-badge.low { color: #fbbf24; }
+[data-theme="dark"] .warehouse-badge.out { color: #fb7185; }
+.warehouse-used { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.warehouse-actions { display:flex; gap:6px; margin-top:auto; padding-top:8px; flex-wrap:wrap; }
+.warehouse-actions button { flex:1; min-width:0; padding:6px 8px; min-height:30px; font-size:12px; }
+.legend-row { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; margin-bottom:14px; color:var(--muted); }
+.legend-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+
 @media(max-width:700px){
   main{margin:14px auto}
   .grid{grid-template-columns:1fr}
@@ -147,6 +185,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   header h1{font-size:18px}
   .hide-mobile{display:none}
   .productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+  .warehouse-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
   .modal{padding:10px}
   .shift-header{flex-direction:column;gap:10px;}
   .tabs-nav{gap:4px;padding-bottom:8px;}
@@ -177,6 +216,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="tabs-nav" id="tabsNav">
     <button class="tab-btn active" onclick="switchTab('main')">📊 Учёт и Смены</button>
     <button class="tab-btn" id="tabCatalogBtn" onclick="switchTab('catalog')">🧸 Каталог</button>
+    <button class="tab-btn" onclick="switchTab('warehouse')">📦 Склад</button>
     <button class="tab-btn" onclick="switchTab('deposit')">💰 Депозит</button>
     <button class="tab-btn" onclick="switchTab('settings')">⚙️ Настройки</button>
   </div>
@@ -255,6 +295,45 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </section>
   </div>
 
+  <!-- ВКЛАДКА СКЛАД -->
+  <div id="tab-warehouse" class="tab-content hidden">
+    <section id="warehouseAdminBox" class="card hidden">
+      <h2>Добавить расходник на склад</h2>
+      <p class="muted" style="margin-top:-8px; margin-bottom:14px;">
+        Название должно совпадать с тем, что указано в карточке игрушки в поле «Упаковка» или «Крепление», тогда при сохранении смены он будет списываться автоматически.
+      </p>
+      <div class="grid">
+        <div class="field">
+          <label for="whName">Название (например, Коробка малая, Брелок, Пупырка)</label>
+          <input id="whName" maxlength="100" list="warehouseSuggestions" placeholder="Например, Коробка малая">
+          <datalist id="warehouseSuggestions"></datalist>
+        </div>
+        <div class="field">
+          <label for="whQty">Количество</label>
+          <input id="whQty" type="number" step="1" placeholder="Например, 100">
+        </div>
+      </div>
+      <div class="field" style="max-width:260px;">
+        <label for="whMinQty">Порог «Заканчивается» (шт.)</label>
+        <input id="whMinQty" type="number" min="0" step="1" value="10" placeholder="10">
+      </div>
+      <button onclick="addWarehouseItem()">Добавить на склад</button>
+      <div id="warehouseMessage"></div>
+    </section>
+
+    <section class="card">
+      <h2>📦 Склад расходников</h2>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#315bd6"></span>Есть</span>
+        <span><span class="legend-dot" style="background:#f59e0b"></span>Заканчивается</span>
+        <span><span class="legend-dot" style="background:#e11d48"></span>Нету</span>
+      </div>
+      <div id="warehouseGrid" class="warehouse-grid"></div>
+      <p id="emptyWarehouse" class="muted hidden">На складе пока ничего нет.</p>
+    </section>
+  </div>
+
+  <!-- ВКЛАДКА ДЕПОЗИТ -->
   <div id="tab-deposit" class="tab-content hidden">
     <div class="card">
       <h2>💰 Зарплатный депозит</h2>
@@ -378,6 +457,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
+<!-- Модалка склада -->
+<div id="warehouseModal" class="modal hidden">
+  <div class="modalbox">
+    <h2 id="warehouseModalTitle">Редактировать расходник</h2>
+    <input type="hidden" id="editWarehouseId">
+    <div class="field"><label for="editWhName">Название</label><input id="editWhName" maxlength="100"></div>
+    <div class="field"><label for="editWhQty">Количество</label><input id="editWhQty" type="number" step="1"></div>
+    <div class="field"><label for="editWhMinQty">Порог «Заканчивается» (шт.)</label><input id="editWhMinQty" type="number" min="0" step="1"></div>
+    <div id="warehouseModalMessage"></div>
+    <div class="row" style="margin-top:14px">
+      <button onclick="saveWarehouseItem()" id="saveWarehouseBtn">Сохранить</button>
+      <button class="secondary" onclick="closeWarehouseModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
 <div id="toyPickerModal" class="modal hidden">
   <div class="modalbox large">
     <div class="row" style="justify-content:space-between; margin-bottom:16px;">
@@ -454,8 +549,9 @@ function switchTab(tabId) {
   const btns = document.querySelectorAll('.tab-btn');
   if(tabId === 'main') btns[0].classList.add('active');
   if(tabId === 'catalog') btns[1].classList.add('active');
-  if(tabId === 'deposit') btns[2].classList.add('active');
-  if(tabId === 'settings') btns[3].classList.add('active');
+  if(tabId === 'warehouse') btns[2].classList.add('active');
+  if(tabId === 'deposit') btns[3].classList.add('active');
+  if(tabId === 'settings') btns[4].classList.add('active');
 }
 
 async function api(url,options={}) {
@@ -490,10 +586,12 @@ async function showApp(){
     $('tabCatalogBtn').classList.add('hidden');
     $('workerPinBox').classList.add('hidden');
     $('depositAdminBox').classList.add('hidden');
+    $('warehouseAdminBox').classList.add('hidden');
   } else {
     $('tabCatalogBtn').classList.remove('hidden');
     $('workerPinBox').classList.remove('hidden');
     $('depositAdminBox').classList.remove('hidden');
+    $('warehouseAdminBox').classList.remove('hidden');
   }
 
   $('date').value=new Date().toLocaleDateString('en-CA');
@@ -533,15 +631,23 @@ function updateDatalists() {
     if (p.packaging && !basePack.includes(p.packaging)) basePack.push(p.packaging);
     if (p.fastening && !baseFast.includes(p.fastening)) baseFast.push(p.fastening);
   });
+  (appData.warehouse || []).forEach(w => {
+    if (w.name && !basePack.includes(w.name)) basePack.push(w.name);
+    if (w.name && !baseFast.includes(w.name)) baseFast.push(w.name);
+  });
 
   $('packagingOptions').innerHTML = basePack.map(v => `<option value="${esc(v)}">`).join('');
   $('fasteningOptions').innerHTML = baseFast.map(v => `<option value="${esc(v)}">`).join('');
+
+  const whSuggestSet = new Set([...basePack, ...baseFast]);
+  $('warehouseSuggestions').innerHTML = Array.from(whSuggestSet).map(v => `<option value="${esc(v)}">`).join('');
 }
 
 async function refresh(){
   appData=await api('/api/data');
-  const {users,products,entries,deposits}=appData;
+  const {users,products,entries,deposits,warehouse}=appData;
   const depList = deposits || [];
+  const whList = warehouse || [];
 
   updateDatalists();
 
@@ -551,7 +657,7 @@ async function refresh(){
   $('allMoney').textContent=money(total);
   $('allEntries').textContent=entries.length;
 
-  // Депозит расчет: списываются ВСЕ смены автоматически
+  // Депозит
   const totalIn = depList.reduce((s,d)=>s+Number(d.amount||0), 0);
   const totalOut = entries.reduce((s,e)=>s+Number(e.total||0), 0);
   const balance = totalIn - totalOut;
@@ -562,7 +668,6 @@ async function refresh(){
   balEl.textContent = money(balance);
   balEl.className = balance < 0 ? 'balance-negative' : 'balance-positive';
 
-  // История внесений
   $('depositList').innerHTML = depList.map(d => {
     const amt = Number(d.amount || 0);
     const amtClass = amt >= 0 ? 'deposit-amount-pos' : 'deposit-amount-neg';
@@ -578,6 +683,9 @@ async function refresh(){
     </div>`;
   }).join('');
   $('emptyDeposits').classList.toggle('hidden', depList.length > 0);
+
+  // Склад
+  renderWarehouse();
 
   $('peopleStats').innerHTML=users.map(u=>{
     const es=entries.filter(e=>e.userId===u.id);
@@ -648,6 +756,160 @@ async function refresh(){
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
   if(currentUser.role==='admin') renderProducts();
   recalculateLiveSalary();
+}
+
+// --- СКЛАД ---
+function renderWarehouse() {
+  const wh = appData?.warehouse || [];
+  const products = appData?.products || [];
+  const isAdmin = currentUser?.role === 'admin';
+
+  $('emptyWarehouse').classList.toggle('hidden', wh.length > 0);
+
+  $('warehouseGrid').innerHTML = wh.map(w => {
+    const qty = Number(w.quantity) || 0;
+    const minQty = Number(w.minQty) || 0;
+
+    let statusClass = 'status-ok';
+    let badgeClass = 'ok';
+    let badgeText = '🔵 Есть';
+    if (qty <= 0) {
+      statusClass = 'status-out';
+      badgeClass = 'out';
+      badgeText = '🔴 Нету';
+    } else if (qty <= minQty) {
+      statusClass = 'status-low';
+      badgeClass = 'low';
+      badgeText = '🟠 Заканчивается';
+    }
+
+    const key = String(w.name || '').trim().toLowerCase();
+    const usedIn = products.filter(p =>
+      p.active && (
+        String(p.packaging || '').trim().toLowerCase() === key ||
+        String(p.fastening || '').trim().toLowerCase() === key
+      )
+    ).map(p => p.name);
+
+    const usedHtml = usedIn.length
+      ? `<div class="warehouse-used">Используется: ${usedIn.slice(0, 4).map(esc).join(', ')}${usedIn.length > 4 ? '…' : ''}</div>`
+      : `<div class="warehouse-used">Не привязан к игрушкам</div>`;
+
+    return `<div class="warehouse-card ${statusClass}">
+      <div class="row" style="justify-content:space-between; align-items:flex-start; gap:6px;">
+        <strong style="font-size:15px; word-break:break-word;">${esc(w.name)}</strong>
+        <span class="warehouse-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="warehouse-qty">${qty} <span style="font-size:13px; font-weight:500; color:var(--muted);">шт.</span></div>
+      <div class="muted" style="font-size:12px;">Порог предупреждения: ${minQty} шт.</div>
+      ${usedHtml}
+      ${isAdmin ? `<div class="warehouse-actions">
+        <button class="secondary" onclick="receiveWarehouse('${w.id}')">+ Приход</button>
+        <button class="secondary" onclick="openWarehouseModal('${w.id}')">Изменить</button>
+        <button class="danger" onclick="deleteWarehouseItem('${w.id}')">✕</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function addWarehouseItem() {
+  const msg = $('warehouseMessage');
+  msg.className = '';
+  msg.textContent = '';
+
+  const name = $('whName').value.trim();
+  const quantity = $('whQty').value;
+  const minQty = $('whMinQty').value;
+
+  if (!name) {
+    msg.className = 'error';
+    msg.textContent = 'Введи название расходника.';
+    return;
+  }
+  try {
+    await api('/api/warehouse', {
+      method: 'POST',
+      body: JSON.stringify({ name, quantity, minQty })
+    });
+    $('whName').value = '';
+    $('whQty').value = '';
+    $('whMinQty').value = '10';
+    msg.className = 'success';
+    msg.textContent = 'Расходник добавлен на склад.';
+    await refresh();
+  } catch(e) {
+    msg.className = 'error';
+    msg.textContent = e.message;
+  }
+}
+
+function openWarehouseModal(id) {
+  const w = (appData?.warehouse || []).find(x => x.id === id);
+  if (!w) return;
+  $('editWarehouseId').value = w.id;
+  $('editWhName').value = w.name || '';
+  $('editWhQty').value = w.quantity ?? 0;
+  $('editWhMinQty').value = w.minQty ?? 10;
+  $('warehouseModalMessage').textContent = '';
+  $('warehouseModal').classList.remove('hidden');
+}
+
+function closeWarehouseModal() {
+  $('warehouseModal').classList.add('hidden');
+}
+
+async function saveWarehouseItem() {
+  const id = $('editWarehouseId').value;
+  const msg = $('warehouseModalMessage');
+  msg.className = '';
+  msg.textContent = '';
+
+  try {
+    await api('/api/warehouse/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: $('editWhName').value,
+        quantity: $('editWhQty').value,
+        minQty: $('editWhMinQty').value
+      })
+    });
+    closeWarehouseModal();
+    await refresh();
+  } catch(e) {
+    msg.className = 'error';
+    msg.textContent = e.message;
+  }
+}
+
+async function receiveWarehouse(id) {
+  const w = (appData?.warehouse || []).find(x => x.id === id);
+  if (!w) return;
+  const input = prompt(`Сколько пришло "${w.name}"? (прибавится к текущим ${w.quantity} шт.)`, '100');
+  if (input === null) return;
+  const add = Number(input);
+  if (!Number.isFinite(add) || add === 0) {
+    alert('Введи число.');
+    return;
+  }
+  try {
+    await api('/api/warehouse/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity: Number(w.quantity || 0) + add })
+    });
+    await refresh();
+  } catch(e) {
+    alert(e.message);
+  }
+}
+
+async function deleteWarehouseItem(id) {
+  if (!confirm('Удалить этот расходник со склада?')) return;
+  try {
+    await api('/api/warehouse/' + id, { method: 'DELETE' });
+    await refresh();
+  } catch(e) {
+    alert(e.message);
+  }
 }
 
 async function addDeposit() {
@@ -903,7 +1165,7 @@ async function addEntry(){
 }
 
 async function deleteShift(createdAt){
-  if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)? Сумма вернётся на депозит.')) return;
+  if(!confirm('Удалить ВСЮ смену (все изделия за этот раз)? Сумма вернётся на депозит, расходники вернутся на склад.')) return;
   const entriesToDelete = appData.entries.filter(e => e.createdAt === createdAt);
 
   for (const e of entriesToDelete) {
@@ -1184,12 +1446,14 @@ async function setWorkerPin(){
 function exportCsv(){location.href='/api/export.csv'}
 
 $('productModal').addEventListener('click',e=>{ if(e.target === $('productModal')) closeProductModal(); });
+$('warehouseModal').addEventListener('click',e=>{ if(e.target === $('warehouseModal')) closeWarehouseModal(); });
 $('toyPickerModal').addEventListener('click',e=>{ if(e.target === $('toyPickerModal')) closeToyPicker(); });
 $('galleryModal').addEventListener('click',e=>{ if(e.target === $('galleryModal')) closeGallery(); });
 
 document.addEventListener('keydown',e=>{ 
   if(e.key==='Escape') {
     if(!$('galleryModal').classList.contains('hidden')) { closeGallery(); return; }
+    if(!$('warehouseModal').classList.contains('hidden')) { closeWarehouseModal(); return; }
     if(!$('productModal').classList.contains('hidden')) { closeProductModal(); return; }
     if(!$('toyPickerModal').classList.contains('hidden')) { closeToyPicker(); return; }
   }
