@@ -56,8 +56,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .productgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
 .productcard{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--product-bg);display:flex;flex-direction:column}
 .productphoto{background:var(--product-photo-bg);display:flex;align-items:center;justify-content:center;padding:12px 0;overflow:hidden}
-.productphoto-inner{width:75%; aspect-ratio:1/1; border-radius:10px; overflow:hidden; background:var(--bg); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px;}
+.productphoto-inner{position:relative; width:75%; aspect-ratio:1/1; border-radius:10px; overflow:hidden; background:var(--bg); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px;}
 .productphoto-inner img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-count-badge{position:absolute; bottom:6px; right:6px; background:rgba(15,23,42,0.78); color:#fff; font-size:10px; padding:2px 6px; border-radius:10px; font-weight:600; pointer-events:none;}
 .productinfo{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .productname{font-weight:700;font-size:14px;line-height:1.3;word-break:break-word}
 .productmeta{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px;min-height:16px}
@@ -66,15 +67,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .pricebadge{font-weight:700;color:#315bd6;font-size:14px}
 
 .modal{position:fixed;inset:0;background:#0f172acc;display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:100;overflow-y:auto}
-.modalbox{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:520px;width:100%;margin:auto;box-shadow:0 20px 50px #0f172a44}
+.modalbox{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:520px;width:100%;margin:auto;box-shadow:0 20px 50px #0f172a44; max-height:92vh; overflow-y:auto;}
 .modalbox.large{max-width:900px;}
-.photopicker{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
-.photopreview{width:90px;height:90px;border-radius:12px;background:var(--product-photo-bg);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;flex-shrink:0}
-.photopreview img{width:100%;height:100%;object-fit:cover}
 .photobuttons{display:flex;flex-direction:column;gap:6px}
 .photobuttons button{min-height:36px;padding:8px 12px;font-size:13px;white-space:nowrap}
 .entrymeta{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
 .entry-row{border-bottom: 1px dashed var(--border); padding-bottom: 12px; margin-bottom: 12px;}
+
+/* Менеджер нескольких фото */
+.photo-manager { margin-bottom: 14px; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.photo-tile { position: relative; aspect-ratio: 1/1; border-radius: 10px; overflow: hidden; border: 2px solid var(--border); background: var(--product-photo-bg); }
+.photo-tile.cover { border-color: #315bd6; box-shadow: 0 0 0 2px rgba(49,91,214,0.25); }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+.photo-cover-badge { position: absolute; top: 4px; left: 4px; background: #315bd6; color: #fff; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 4px; text-transform: uppercase; pointer-events: none; }
+.photo-tile-actions { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: space-between; gap: 4px; pointer-events: none; }
+.photo-tile-btn { pointer-events: auto; border: 0; border-radius: 5px; padding: 3px 6px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(15,23,42,0.78); color: #fff; line-height: 1.1; }
+.photo-tile-btn.star { background: rgba(49,91,214,0.92); }
 
 /* Живой предварительный расчёт ЗП */
 .live-salary-box {
@@ -138,6 +147,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   .tabs-nav{gap:4px;padding-bottom:8px;}
   .tab-btn{padding:6px 12px;font-size:14px;}
   .picker-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  .photo-grid { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
 }
 </style>
 </head>
@@ -265,14 +275,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="modalbox">
     <h2 id="productModalTitle">Новое изделие</h2>
     <input type="hidden" id="editProductId">
-    <div class="photopicker">
-      <div class="photopreview" id="photoPreview">нет фото</div>
-      <div class="photobuttons">
-        <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="onPhotoSelected(event)">
-        <button class="secondary" type="button" onclick="document.getElementById('photoInput').click()">Загрузить фото</button>
-        <button class="secondary" type="button" onclick="removePhoto()">Удалить фото</button>
+    <div class="photo-manager">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <label style="margin:0;">Фотографии <span class="muted" id="photoCount">(0 / 10)</span></label>
+        <div class="row" style="gap:6px;">
+          <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="onPhotoSelected(event)">
+          <button class="secondary small" type="button" onclick="document.getElementById('photoInput').click()">📷 Добавить фото</button>
+        </div>
       </div>
+      <div id="photoGrid" class="photo-grid"></div>
+      <p class="muted" id="photoEmpty" style="font-size:12px; margin:4px 0 0;">Нет фото. Можно выбрать сразу несколько файлов.</p>
     </div>
+
     <div class="field"><label for="editName">Название игрушки</label><input id="editName" maxlength="80" placeholder="Например, Гриб ч/б"></div>
     <div class="field"><label for="editPrice">Цена за штуку, ₽</label><input id="editPrice" type="number" min="0" step="0.01" placeholder="Например, 6"></div>
 
@@ -320,14 +334,45 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
+<div id="galleryModal" class="modal hidden">
+  <div class="modalbox large" style="max-width:760px; text-align:center;">
+    <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+      <h2 id="galleryTitle" style="margin:0; font-size:16px; text-align:left;"></h2>
+      <button class="secondary small" onclick="closeGallery()">✕ Закрыть</button>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
+      <button id="galleryPrev" class="secondary" onclick="galleryStep(-1)" style="padding:8px 12px;">‹</button>
+      <div style="flex:1; border-radius:12px; background:var(--product-photo-bg); display:flex; align-items:center; justify-content:center; min-height:200px; max-height:65vh; overflow:hidden;">
+        <img id="galleryImg" src="" alt="" style="max-width:100%; max-height:65vh; object-fit:contain; display:block;">
+      </div>
+      <button id="galleryNext" class="secondary" onclick="galleryStep(1)" style="padding:8px 12px;">›</button>
+    </div>
+    <div id="galleryCounter" class="muted" style="margin-top:10px; font-size:13px;"></div>
+  </div>
+</div>
+
 <script>
 let currentUser=null, appData=null;
-let pendingPhotoDataUrl = undefined;
 let currentPickerRow = null;
+let editPhotos = [];
+let editCoverIndex = -1;
+let galleryPhotos = [];
+let galleryIndex = 0;
 
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function getProductCover(p) {
+  if (p.photo) return p.photo;
+  if (Array.isArray(p.photos) && p.photos.length) return p.photos[0];
+  return null;
+}
+function getProductPhotos(p) {
+  if (Array.isArray(p.photos) && p.photos.length) return p.photos.slice();
+  if (p.photo) return [p.photo];
+  return [];
+}
 
 function initTheme() {
   const theme = localStorage.getItem('theme') || 'light';
@@ -400,7 +445,6 @@ async function showApp(){
   switchTab('main');
   await refresh();
 
-  // Восстановление черновика
   const draftRaw = localStorage.getItem('toyDraft_' + currentUser.id);
   if (draftRaw) {
     try {
@@ -658,10 +702,12 @@ function renderPickerList() {
   const active = appData.products.filter(p => p.active && p.name.toLowerCase().includes(search));
 
   $('pickerGrid').innerHTML = active.map(p => {
-    const photoHtml = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
+    const cover = getProductCover(p);
+    const photosCount = getProductPhotos(p).length;
+    const photoHtml = cover ? `<img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
     return `
       <div class="picker-card" onclick="selectToyFromPicker('${p.id}', '${esc(p.name)}')">
-        <div class="productphoto"><div class="productphoto-inner">${photoHtml}</div></div>
+        <div class="productphoto"><div class="productphoto-inner">${photoHtml}${photosCount > 1 ? `<span class="photo-count-badge">📷 ${photosCount}</span>` : ''}</div></div>
         <div class="productinfo">
           <div class="productname">${esc(p.name)}</div>
           <div class="pricebadge">${money(p.price)} / шт.</div>
@@ -748,12 +794,16 @@ function renderProducts(){
 }
 
 function productCard(p){
-  const photoHtml = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
+  const cover = getProductCover(p);
+  const photosCount = getProductPhotos(p).length;
+  const photoHtml = cover ? `<img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy">` : `<span>нет фото</span>`;
   const meta=[];
   if(p.packaging) meta.push(`<span>📦 ${esc(p.packaging)}</span>`);
   if(p.fastening) meta.push(`<span>🔗 ${esc(p.fastening)}</span>`);
   return `<div class="productcard">
-    <div class="productphoto"><div class="productphoto-inner">${photoHtml}</div></div>
+    <div class="productphoto" onclick="openGalleryForProduct('${p.id}')" style="cursor:pointer;" title="Открыть фото">
+      <div class="productphoto-inner">${photoHtml}${photosCount > 1 ? `<span class="photo-count-badge">📷 ${photosCount}</span>` : ''}</div>
+    </div>
     <div class="productinfo">
       <div class="productname">${esc(p.name)}</div>
       <div class="pricebadge">${money(p.price)} / шт.</div>
@@ -766,6 +816,120 @@ function productCard(p){
   </div>`;
 }
 
+// --- МНОГО ФОТО В МОДАЛКЕ ТОВАРА ---
+function renderProductPhotos() {
+  const grid = $('photoGrid');
+  const countEl = $('photoCount');
+  const emptyEl = $('photoEmpty');
+
+  countEl.textContent = `(${editPhotos.length} / 10)`;
+  emptyEl.classList.toggle('hidden', editPhotos.length > 0);
+
+  grid.innerHTML = editPhotos.map((ph, idx) => {
+    const isCover = idx === editCoverIndex;
+    return `
+      <div class="photo-tile ${isCover ? 'cover' : ''}">
+        <img src="${esc(ph.url)}" alt="Фото ${idx + 1}" onclick="previewEditPhoto(${idx})" title="Нажми для просмотра">
+        ${isCover ? `<span class="photo-cover-badge">Обложка</span>` : ''}
+        <div class="photo-tile-actions">
+          ${!isCover ? `<button type="button" class="photo-tile-btn star" onclick="setCoverPhoto(${idx})" title="Сделать обложкой">★</button>` : `<span></span>`}
+          <button type="button" class="photo-tile-btn" onclick="removeEditPhoto(${idx})" title="Удалить фото">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setCoverPhoto(idx) {
+  if (idx >= 0 && idx < editPhotos.length) {
+    editCoverIndex = idx;
+    renderProductPhotos();
+  }
+}
+
+function removeEditPhoto(idx) {
+  if (idx < 0 || idx >= editPhotos.length) return;
+  editPhotos.splice(idx, 1);
+  if (editPhotos.length === 0) {
+    editCoverIndex = -1;
+  } else if (idx < editCoverIndex) {
+    editCoverIndex--;
+  } else if (idx === editCoverIndex) {
+    editCoverIndex = 0;
+  }
+  renderProductPhotos();
+}
+
+function compressImageFile(file, maxDim = 1200, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round(height * maxDim / width);
+            width = maxDim;
+          } else {
+            width = Math.round(width * maxDim / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Не удалось открыть изображение'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onPhotoSelected(ev) {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length) return;
+
+  const msg = $('productModalMessage');
+  msg.className = '';
+  msg.textContent = '';
+
+  for (const file of files) {
+    if (editPhotos.length >= 10) {
+      msg.className = 'error';
+      msg.textContent = 'Максимум 10 фотографий на одну игрушку.';
+      break;
+    }
+    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+      msg.className = 'error';
+      msg.textContent = `Файл "${file.name}" не поддерживается (нужны JPG, PNG, WEBP).`;
+      continue;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      msg.className = 'error';
+      msg.textContent = `Файл "${file.name}" слишком большой (максимум 20 МБ до сжатия).`;
+      continue;
+    }
+    try {
+      const dataUrl = await compressImageFile(file, 1200, 0.82);
+      editPhotos.push({ url: dataUrl });
+      if (editCoverIndex < 0) editCoverIndex = 0;
+    } catch (err) {
+      msg.className = 'error';
+      msg.textContent = `Ошибка чтения "${file.name}": ${err.message}`;
+    }
+  }
+  renderProductPhotos();
+}
+
 function openProductModal(id){
   const p = id ? appData.products.find(x=>x.id===id) : null;
   $('editProductId').value = p ? p.id : '';
@@ -774,50 +938,29 @@ function openProductModal(id){
   $('editPrice').value = p ? p.price : '';
   $('editPackaging').value = p ? (p.packaging||'') : '';
   $('editFastening').value = p ? (p.fastening||'') : '';
-  pendingPhotoDataUrl = undefined;
-  setPhotoPreview(p ? p.photo : null);
+
+  if (p) {
+    const arr = getProductPhotos(p);
+    editPhotos = arr.map(url => ({ url }));
+    const ci = arr.indexOf(getProductCover(p));
+    editCoverIndex = ci >= 0 ? ci : (arr.length ? 0 : -1);
+  } else {
+    editPhotos = [];
+    editCoverIndex = -1;
+  }
+  renderProductPhotos();
+
   $('productModalMessage').textContent='';
   $('photoInput').value='';
   $('productModal').classList.remove('hidden');
   setTimeout(()=>$('editName').focus(),50);
 }
 
-function setPhotoPreview(src){
-  if(src) $('photoPreview').innerHTML = `<img src="${esc(src)}" alt="">`;
-  else $('photoPreview').innerHTML = 'нет фото';
-}
-
 function closeProductModal(){
   $('productModal').classList.add('hidden');
-  pendingPhotoDataUrl = undefined;
+  editPhotos = [];
+  editCoverIndex = -1;
   $('photoInput').value='';
-}
-
-function onPhotoSelected(ev){
-  const file = ev.target.files && ev.target.files[0];
-  if(!file) return;
-  const msg = $('productModalMessage');
-  if(!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)){
-    msg.className='error'; msg.textContent='Поддерживаются только JPG, PNG и WEBP.';
-    return;
-  }
-  if(file.size > 8*1024*1024){
-    msg.className='error'; msg.textContent='Фото больше 8 МБ. Сожми или выбери меньшее.';
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = e => {
-    pendingPhotoDataUrl = e.target.result;
-    setPhotoPreview(pendingPhotoDataUrl);
-    msg.textContent='';
-  };
-  reader.onerror = () => { msg.className='error'; msg.textContent='Не удалось прочитать файл.'; };
-  reader.readAsDataURL(file);
-}
-
-function removePhoto(){
-  pendingPhotoDataUrl = null;
-  setPhotoPreview(null);
 }
 
 async function saveProduct(){
@@ -826,9 +969,10 @@ async function saveProduct(){
     name: $('editName').value,
     price: $('editPrice').value,
     packaging: $('editPackaging').value,
-    fastening: $('editFastening').value
+    fastening: $('editFastening').value,
+    photos: editPhotos.map(x => x.url),
+    coverIndex: editCoverIndex
   };
-  if(pendingPhotoDataUrl !== undefined) body.photo = pendingPhotoDataUrl;
   const msg = $('productModalMessage');
   msg.className=''; msg.textContent='';
   $('saveProductBtn').disabled = true;
@@ -842,6 +986,47 @@ async function saveProduct(){
   }finally{
     $('saveProductBtn').disabled=false;
   }
+}
+
+// --- ПРОСМОТР ФОТО (ГАЛЕРЕЯ) ---
+function openGalleryForProduct(productId) {
+  const p = appData && appData.products.find(x => x.id === productId);
+  if (!p) return;
+  const photos = getProductPhotos(p);
+  if (!photos.length) return;
+  openGalleryWithPhotos(photos, 0, p.name);
+}
+
+function previewEditPhoto(idx) {
+  const photos = editPhotos.map(x => x.url);
+  openGalleryWithPhotos(photos, idx, $('editName').value || 'Предпросмотр фото');
+}
+
+function openGalleryWithPhotos(photos, startIndex, title) {
+  if (!photos || !photos.length) return;
+  galleryPhotos = photos.slice();
+  galleryIndex = Math.max(0, Math.min(startIndex || 0, photos.length - 1));
+  $('galleryTitle').textContent = title || '';
+  renderGallery();
+  $('galleryModal').classList.remove('hidden');
+}
+
+function renderGallery() {
+  $('galleryImg').src = galleryPhotos[galleryIndex] || '';
+  $('galleryCounter').textContent = galleryPhotos.length > 1 ? `${galleryIndex + 1} / ${galleryPhotos.length}` : '';
+  $('galleryPrev').classList.toggle('hidden', galleryPhotos.length <= 1);
+  $('galleryNext').classList.toggle('hidden', galleryPhotos.length <= 1);
+}
+
+function galleryStep(delta) {
+  if (galleryPhotos.length <= 1) return;
+  galleryIndex = (galleryIndex + delta + galleryPhotos.length) % galleryPhotos.length;
+  renderGallery();
+}
+
+function closeGallery() {
+  $('galleryModal').classList.add('hidden');
+  galleryPhotos = [];
 }
 
 async function toggleProduct(id,active){
@@ -872,11 +1057,17 @@ function exportCsv(){location.href='/api/export.csv'}
 
 $('productModal').addEventListener('click',e=>{ if(e.target === $('productModal')) closeProductModal(); });
 $('toyPickerModal').addEventListener('click',e=>{ if(e.target === $('toyPickerModal')) closeToyPicker(); });
+$('galleryModal').addEventListener('click',e=>{ if(e.target === $('galleryModal')) closeGallery(); });
 
 document.addEventListener('keydown',e=>{ 
   if(e.key==='Escape') {
-    if(!$('productModal').classList.contains('hidden')) closeProductModal();
-    if(!$('toyPickerModal').classList.contains('hidden')) closeToyPicker();
+    if(!$('galleryModal').classList.contains('hidden')) { closeGallery(); return; }
+    if(!$('productModal').classList.contains('hidden')) { closeProductModal(); return; }
+    if(!$('toyPickerModal').classList.contains('hidden')) { closeToyPicker(); return; }
+  }
+  if(!$('galleryModal').classList.contains('hidden')) {
+    if(e.key === 'ArrowLeft') galleryStep(-1);
+    if(e.key === 'ArrowRight') galleryStep(1);
   }
 });
 
