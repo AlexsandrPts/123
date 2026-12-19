@@ -244,6 +244,37 @@ app.post('/api/entries',auth,(req,res)=>{
   db.entries.push(...arr);saveDb();res.json({entries:arr});
 });
 
+/* ===== РЕДАКЦИЯ СМЕНЫ: изменить игрушку/количество в существующей позиции ===== */
+app.patch('/api/entries/:id',auth,(req,res)=>{
+  const e=db.entries.find(x=>x.id===req.params.id);if(!e)return res.status(404).json({error:'Запись не найдена.'});
+  if(req.user.role!=='admin'&&e.userId!==req.user.id)return res.status(403).json({error:'Можно редактировать только свои записи.'});
+  const b=req.body||{};
+  const productId=b.productId!==undefined?b.productId:e.productId;
+  const p=db.products.find(x=>x.id===productId);
+  if(!p)return res.status(404).json({error:'Изделие не найдено.'});
+  if(!p.active&&p.id!==e.productId)return res.status(400).json({error:'Изделие отключено — выбери другое.'});
+  const qty=b.quantity===undefined?e.quantity:Number(b.quantity);
+  if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
+  e.productId=p.id;e.productName=p.name;e.price=p.price;
+  e.packaging=p.packaging||'';e.fastening=p.fastening||'';e.clicker=p.clicker||'';
+  e.quantity=qty;e.total=Math.round(p.price*qty*100)/100;
+  saveDb();res.json({entry:e});
+});
+
+/* ===== РЕДАКЦИЯ СМЕНЫ: добавить новую позицию в существующую смену ===== */
+app.post('/api/shifts/:createdAt/entries',auth,(req,res)=>{
+  const ref=db.entries.find(x=>x.createdAt===req.params.createdAt);
+  if(!ref)return res.status(404).json({error:'Смена не найдена.'});
+  if(req.user.role!=='admin'&&ref.userId!==req.user.id)return res.status(403).json({error:'Недостаточно прав.'});
+  const b=req.body||{};
+  const p=db.products.find(x=>x.id===b.productId);
+  if(!p)return res.status(404).json({error:'Изделие не найдено.'});
+  const qty=Number(b.quantity);
+  if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
+  const entry={id:nid(),userId:ref.userId,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',quantity:qty,total:Math.round(p.price*qty*100)/100,date:ref.date,note:ref.note||'',createdAt:ref.createdAt};
+  db.entries.push(entry);saveDb();res.json({entry:entry});
+});
+
 app.delete('/api/entries/:id',auth,(req,res)=>{
   const e=db.entries.find(x=>x.id===req.params.id);if(!e)return res.status(404).json({error:'Запись не найдена.'});
   if(req.user.role!=='admin'&&e.userId!==req.user.id)return res.status(403).json({error:'Можно удалять только свои записи.'});
