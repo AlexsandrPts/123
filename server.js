@@ -7,6 +7,8 @@ const UPLOAD_DIR=IS_R?'/data/uploads/toys':path.join(ROOT,'public','uploads','to
 const BRAND_DIR=IS_R?'/data/uploads/brand':path.join(ROOT,'public','uploads','brand');
 const SESSION_TTL=7*24*60*60*1000,MAX_BYTES=8*1024*1024,MAX_PHOTOS=10;
 const CATS=['packaging','fastening','clicker','other'];
+const UNITS=['pcs','cm2'];
+const DEFAULT_MARGIN=15;
 [DATA_DIR,UPLOAD_DIR,BRAND_DIR].forEach(d=>{try{fs.mkdirSync(d,{recursive:true})}catch(e){}});
 
 function hashPin(pin,salt=crypto.randomBytes(16).toString('hex')){return{salt,hash:crypto.scryptSync(String(pin),salt,64).toString('hex')}}
@@ -16,7 +18,35 @@ function defaultDb(){return{users:[{id:'admin',name:'Администратор'
 function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[×]/g,'x').replace(/[х]/g,'x').replace(/[.,\-_/\\()]/g,' ').replace(/\s+/g,' ').trim()}
 function lev(a,b){a=String(a||'');b=String(b||'');if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;const v=[];for(let j=0;j<=b.length;j++)v[j]=j;for(let i=1;i<=a.length;i++){let p=v[0];v[0]=i;for(let j=1;j<=b.length;j++){const t=v[j],c=a[i-1]===b[j-1]?0:1;v[j]=Math.min(v[j]+1,v[j-1]+1,p+c);p=t}}return v[b.length]}
 function matchField(field,list){const k=norm(field);if(!k||!list||!list.length)return null;for(const w of list)if(norm(w.name)===k)return w;const sc=[];for(const w of list){const wk=norm(w.name);if(!wk)continue;const mn=Math.min(wk.length,k.length),mx=Math.max(wk.length,k.length);if(mn>=3&&(wk.includes(k)||k.includes(wk))){sc.push({w,s:Math.abs(wk.length-k.length)});continue}if(mn>=4){const d=lev(wk,k);if(d<=1)sc.push({w,s:10+d});else if(mx>=8&&d<=2&&d<=mx*0.25)sc.push({w,s:20+d})}}if(!sc.length)return null;sc.sort((a,b)=>a.s-b.s);if(sc.length>1&&sc[0].s===sc[1].s)return null;return sc[0].w}
-function usageOf(list,entries){const u={};list.forEach(w=>u[w.id]=0);for(const e of entries||[]){const q=Number(e.quantity)||0;if(q<=0)continue;const ids=new Set();for(const f of [e.packaging,e.fastening,e.clicker]){if(!f)continue;const w=matchField(f,list);if(w)ids.add(w.id)}for(const id of ids)u[id]=(u[id]||0)+q}return u}
+
+function calcBubbleCm2(widthCm,heightCm,marginPct){
+  const w=Number(widthCm)||0,h=Number(heightCm)||0,m=Number(marginPct);
+  if(!(w>0)||!(h>0))return 0;
+  const margin=Number.isFinite(m)&&m>=0?m:DEFAULT_MARGIN;
+  return Math.round(w*h*(1+margin/100)*100)/100;
+}
+
+function usageOf(list,entries,products){
+  const u={};list.forEach(w=>u[w.id]=0);
+  const film=list.find(w=>w.unit==='cm2');
+  for(const e of entries||[]){
+    const q=Number(e.quantity)||0;if(q<=0)continue;
+    const ids=new Set();
+    for(const f of [e.packaging,e.fastening,e.clicker]){
+      if(!f)continue;
+      const w=matchField(f,list);
+      if(w&&w.unit!=='cm2')ids.add(w.id);
+    }
+    for(const id of ids)u[id]=(u[id]||0)+q;
+    if(film){
+      const prod=(products||[]).find(p=>p.id===e.productId);
+      const bw=prod?Number(prod.bubbleWrapCm2)||0:0;
+      if(bw>0)u[film.id]=(u[film.id]||0)+q*bw;
+    }
+  }
+  return u;
+}
+
 function guessCat(name,products){const k=norm(name);if(!k)return 'other';for(const p of products||[]){if(p.packaging&&norm(p.packaging)===k)return 'packaging';if(p.fastening&&norm(p.fastening)===k)return 'fastening';if(p.clicker&&norm(p.clicker)===k)return 'clicker'}return 'other'}
 
 function migrate(db){
@@ -31,6 +61,10 @@ function migrate(db){
     if(p.packaging===undefined){p.packaging='';ch=true}
     if(p.fastening===undefined){p.fastening='';ch=true}
     if(p.clicker===undefined){p.clicker='';ch=true}
+    if(p.bubbleWrapWidthCm===undefined){p.bubbleWrapWidthCm=0;ch=true}
+    if(p.bubbleWrapHeightCm===undefined){p.bubbleWrapHeightCm=0;ch=true}
+    if(p.bubbleWrapMarginPct===undefined){p.bubbleWrapMarginPct=DEFAULT_MARGIN;ch=true}
+    if(p.bubbleWrapCm2===undefined){p.bubbleWrapCm2=calcBubbleCm2(p.bubbleWrapWidthCm,p.bubbleWrapHeightCm,p.bubbleWrapMarginPct);ch=true}
     if('stockStatus' in p){delete p.stockStatus;ch=true}
   }
   for(const e of db.entries){
@@ -44,6 +78,7 @@ function migrate(db){
     if(w.received===undefined){w.received=Number(w.quantity!==undefined?w.quantity:0);ch=true}
     if(w.minQty===undefined){w.minQty=10;ch=true}
     if(!w.category||!CATS.includes(w.category)){w.category=guessCat(w.name,db.products);ch=true}
+    if(!w.unit||!UNITS.includes(w.unit)){w.unit='pcs';ch=true}
     if('quantity' in w){delete w.quantity;ch=true}
   }
   if(!db.branding||typeof db.branding!=='object'){db.branding={banner:null,avatar:null};ch=true}
@@ -128,24 +163,30 @@ app.post('/api/logout',auth,(req,res)=>{sessions.delete(req.token);res.setHeader
 app.get('/api/me',auth,(req,res)=>res.json({user:safeUser(req.user)}));
 
 app.get('/api/data',auth,(req,res)=>{
-  const products=db.products.map(p=>{const ph=Array.isArray(p.photos)&&p.photos.length?p.photos:(p.photo?[p.photo]:[]);return{id:p.id,name:p.name,price:p.price,active:p.active,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',photos:ph,photo:p.photo||ph[0]||null}});
+  const products=db.products.map(p=>{const ph=Array.isArray(p.photos)&&p.photos.length?p.photos:(p.photo?[p.photo]:[]);return{id:p.id,name:p.name,price:p.price,active:p.active,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',bubbleWrapWidthCm:Number(p.bubbleWrapWidthCm)||0,bubbleWrapHeightCm:Number(p.bubbleWrapHeightCm)||0,bubbleWrapMarginPct:p.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(p.bubbleWrapMarginPct),bubbleWrapCm2:Number(p.bubbleWrapCm2)||0,photos:ph,photo:p.photo||ph[0]||null}});
   const entries=db.entries.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
   const deposits=db.deposits.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-  const u=usageOf(db.warehouse,db.entries);
-  const warehouse=db.warehouse.map(w=>{const rc=Number(w.received??0),us=Number(u[w.id]||0);return{id:w.id,name:w.name,category:w.category||'other',received:+rc.toFixed(2),used:+us.toFixed(2),quantity:+(rc-us).toFixed(2),minQty:Number(w.minQty??10),createdAt:w.createdAt}});
+  const u=usageOf(db.warehouse,db.entries,db.products);
+  const warehouse=db.warehouse.map(w=>{const rc=Number(w.received??0),us=Number(u[w.id]||0);return{id:w.id,name:w.name,category:w.category||'other',unit:w.unit||'pcs',received:+rc.toFixed(2),used:+us.toFixed(2),quantity:+(rc-us).toFixed(2),minQty:Number(w.minQty??10),createdAt:w.createdAt}});
   res.json({users:db.users.map(safeUser),products,entries,deposits,warehouse,branding:db.branding||{banner:null,avatar:null},currentUser:safeUser(req.user)});
 });
 
 app.post('/api/products',auth,adminOnly,(req,res)=>{
   try{
-    const name=String(req.body&&req.body.name||'').trim(),price=Number(req.body&&req.body.price);
-    const packaging=String(req.body&&req.body.packaging||'').trim().slice(0,100);
-    const fastening=String(req.body&&req.body.fastening||'').trim().slice(0,100);
-    const clicker=String(req.body&&req.body.clicker||'').trim().slice(0,100);
+    const b=req.body||{};
+    const name=String(b.name||'').trim(),price=Number(b.price);
+    const packaging=String(b.packaging||'').trim().slice(0,100);
+    const fastening=String(b.fastening||'').trim().slice(0,100);
+    const clicker=String(b.clicker||'').trim().slice(0,100);
+    const wCm=Number(b.bubbleWrapWidthCm)||0,hCm=Number(b.bubbleWrapHeightCm)||0;
+    const mPct=b.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(b.bubbleWrapMarginPct);
     if(!name||name.length>80||!Number.isFinite(price)||price<0||price>1e7)return res.status(400).json({error:'Проверь название и расценку.'});
-    let inp=[];if(Array.isArray(req.body.photos))inp=req.body.photos;else if(req.body.photo)inp=[req.body.photo];
-    const p=processPhotos(inp,req.body.coverIndex,req.body.coverPhoto);if(p.error)return res.status(400).json({error:p.error});
-    const prod={id:nid(),name,price:Math.round(price*100)/100,packaging,fastening,clicker,photos:p.photos,photo:p.photo,active:true};
+    if(wCm<0||hCm<0||!Number.isFinite(wCm)||!Number.isFinite(hCm))return res.status(400).json({error:'Проверь размеры пупырки.'});
+    if(!Number.isFinite(mPct)||mPct<0||mPct>500)return res.status(400).json({error:'Запас пупырки должен быть от 0 до 500%.'});
+    let inp=[];if(Array.isArray(b.photos))inp=b.photos;else if(b.photo)inp=[b.photo];
+    const p=processPhotos(inp,b.coverIndex,b.coverPhoto);if(p.error)return res.status(400).json({error:p.error});
+    const cm2=calcBubbleCm2(wCm,hCm,mPct);
+    const prod={id:nid(),name,price:Math.round(price*100)/100,packaging,fastening,clicker,bubbleWrapWidthCm:Math.round(wCm*100)/100,bubbleWrapHeightCm:Math.round(hCm*100)/100,bubbleWrapMarginPct:Math.round(mPct*100)/100,bubbleWrapCm2:cm2,photos:p.photos,photo:p.photo,active:true};
     db.products.push(prod);saveDb();res.json({product:prod});
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
 });
@@ -159,7 +200,12 @@ app.patch('/api/products/:id',auth,adminOnly,(req,res)=>{
     const packaging=b.packaging===undefined?p.packaging:String(b.packaging).trim().slice(0,100);
     const fastening=b.fastening===undefined?p.fastening:String(b.fastening).trim().slice(0,100);
     const clicker=b.clicker===undefined?p.clicker:String(b.clicker).trim().slice(0,100);
+    const wCm=b.bubbleWrapWidthCm===undefined?Number(p.bubbleWrapWidthCm)||0:Number(b.bubbleWrapWidthCm);
+    const hCm=b.bubbleWrapHeightCm===undefined?Number(p.bubbleWrapHeightCm)||0:Number(b.bubbleWrapHeightCm);
+    const mPct=b.bubbleWrapMarginPct===undefined?(p.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(p.bubbleWrapMarginPct)):Number(b.bubbleWrapMarginPct);
     if(!name||name.length>80||!Number.isFinite(price)||price<0||price>1e7)return res.status(400).json({error:'Проверь название и расценку.'});
+    if(!Number.isFinite(wCm)||!Number.isFinite(hCm)||wCm<0||hCm<0)return res.status(400).json({error:'Проверь размеры пупырки.'});
+    if(!Number.isFinite(mPct)||mPct<0||mPct>500)return res.status(400).json({error:'Запас пупырки должен быть от 0 до 500%.'});
     const old=Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[]);
     let fin=old,cover=p.photo||old[0]||null,changed=false;
     if(Array.isArray(b.photos)){const pr=processPhotos(b.photos,b.coverIndex,b.coverPhoto);if(pr.error)return res.status(400).json({error:pr.error});fin=pr.photos;cover=pr.photo;changed=true}
@@ -171,12 +217,12 @@ app.patch('/api/products/:id',auth,adminOnly,(req,res)=>{
       if(fin.length){const ci=Number(b.coverIndex);if(b.coverIndex!==undefined&&b.coverIndex!==null&&Number.isInteger(ci)&&ci>=0&&ci<fin.length)cover=fin[ci];else if(typeof b.coverPhoto==='string'&&fin.includes(b.coverPhoto))cover=b.coverPhoto}
     }
     if(changed){const set=new Set(fin);old.forEach(o=>{if(!set.has(o))delPhoto(o)})}
-    Object.assign(p,{name,price:Math.round(price*100)/100,packaging,fastening,clicker,active,photos:fin,photo:cover});
+    const cm2=calcBubbleCm2(wCm,hCm,mPct);
+    Object.assign(p,{name,price:Math.round(price*100)/100,packaging,fastening,clicker,bubbleWrapWidthCm:Math.round(wCm*100)/100,bubbleWrapHeightCm:Math.round(hCm*100)/100,bubbleWrapMarginPct:Math.round(mPct*100)/100,bubbleWrapCm2:cm2,active,photos:fin,photo:cover});
     saveDb();res.json({product:p});
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
 });
 
-/* УДАЛЕНИЕ ИЗДЕЛИЯ — теперь разрешено всегда, история смен сохраняется (там снимки) */
 app.delete('/api/products/:id',auth,adminOnly,(req,res)=>{
   const p=db.products.find(x=>x.id===req.params.id);if(!p)return res.status(404).json({error:'Изделие не найдено.'});
   (Array.isArray(p.photos)&&p.photos.length?p.photos:(p.photo?[p.photo]:[])).forEach(delPhoto);
@@ -223,12 +269,13 @@ app.post('/api/warehouse',auth,adminOnly,(req,res)=>{
     const b=req.body||{},name=String(b.name||'').trim().slice(0,100),qIn=Number(b.quantity);
     const minQty=b.minQty===undefined?10:Number(b.minQty);
     const category=CATS.includes(b.category)?b.category:'packaging';
+    const unit=UNITS.includes(b.unit)?b.unit:'pcs';
     if(!name)return res.status(400).json({error:'Укажи название расходника.'});
     if(!Number.isFinite(qIn))return res.status(400).json({error:'Укажи корректное количество.'});
     if(!Number.isFinite(minQty)||minQty<0)return res.status(400).json({error:'Укажи корректный порог.'});
     if(db.warehouse.some(w=>norm(w.name)===norm(name)))return res.status(400).json({error:'Такой расходник уже есть на складе.'});
-    const tmp=usageOf([{id:'t',name}],db.entries);
-    const item={id:nid(),name,category,received:+((qIn+(tmp['t']||0))).toFixed(2),minQty:+minQty.toFixed(2),createdAt:new Date().toISOString()};
+    const tmp=usageOf([{id:'t',name,unit}],db.entries,db.products);
+    const item={id:nid(),name,category,unit,received:+((qIn+(tmp['t']||0))).toFixed(2),minQty:+minQty.toFixed(2),createdAt:new Date().toISOString()};
     db.warehouse.push(item);saveDb();res.json({item});
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
 });
@@ -240,13 +287,14 @@ app.patch('/api/warehouse/:id',auth,adminOnly,(req,res)=>{
     const name=b.name===undefined?w.name:String(b.name).trim().slice(0,100);
     const minQty=b.minQty===undefined?w.minQty:Number(b.minQty);
     const category=b.category===undefined?(w.category||'other'):(CATS.includes(b.category)?b.category:(w.category||'other'));
+    const unit=b.unit===undefined?(w.unit||'pcs'):(UNITS.includes(b.unit)?b.unit:(w.unit||'pcs'));
     if(!name)return res.status(400).json({error:'Укажи название.'});
     if(!Number.isFinite(minQty)||minQty<0)return res.status(400).json({error:'Укажи корректный порог.'});
     if(db.warehouse.some(x=>x.id!==w.id&&norm(x.name)===norm(name)))return res.status(400).json({error:'Расходник с таким названием уже есть.'});
-    const tmp=db.warehouse.map(x=>x.id===w.id?{...x,name}:x);
-    const u=usageOf(tmp,db.entries),used=u[w.id]||0;
+    const tmp=db.warehouse.map(x=>x.id===w.id?{...x,name,unit}:x);
+    const u=usageOf(tmp,db.entries,db.products),used=u[w.id]||0;
     if(b.quantity!==undefined){const q=Number(b.quantity);if(!Number.isFinite(q))return res.status(400).json({error:'Укажи корректное количество.'});w.received=+(q+used).toFixed(2)}
-    w.name=name;w.minQty=+minQty.toFixed(2);w.category=category;
+    w.name=name;w.minQty=+minQty.toFixed(2);w.category=category;w.unit=unit;
     saveDb();res.json({item:w});
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
 });
