@@ -27,6 +27,7 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
 .fp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--product-bg);color:var(--text);cursor:pointer;text-align:left;min-height:auto;font-weight:500}.fp-item:hover{border-color:#315bd6;background:var(--stat-bg)}.fp-item.current{border-color:#315bd6;background:rgba(49,91,214,.08)}.fp-item .nm{font-weight:650}.fp-item .mt{font-size:12px;color:var(--muted);white-space:nowrap}.fp-item.st-ok{border-left:4px solid #315bd6}.fp-item.st-low{border-left:4px solid #f59e0b}.fp-item.st-out{border-left:4px solid #e11d48}.fp-item .mt.low{color:#b45309}.fp-item .mt.out{color:#e11d48}
 .fp-list{max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.fp-current-note{font-size:12px;color:#b45309;background:rgba(245,158,11,.1);border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;margin-bottom:10px}
 .bubble-preview{font-size:12px;color:var(--muted);margin-top:6px}
+.se-shift{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--stat-bg)}.se-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.se-item{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}.se-item select{flex:2;min-width:120px}.se-item input{flex:1;min-width:70px;max-width:110px}.se-add{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}.se-add select{flex:2;min-width:120px}.se-add input{flex:1;min-width:70px;max-width:110px}
 @media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.warehouse-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px}.tabs-nav{gap:4px;padding-bottom:8px}.tab-btn{padding:6px 12px;font-size:14px}.picker-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.photo-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}.shop-hero{margin:-14px -16px 16px}.banner{height:130px}.avatar{width:54px;height:54px;font-size:18px;margin-top:-32px}.shop-title h1{font-size:17px}}
 </style>
 </head>
@@ -200,6 +201,11 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       </div>
       <div id="securityMessage"></div>
     </section>
+    <section id="shiftEditorBox" class="card hidden">
+      <h2>Редакция смен</h2>
+      <p class="muted" style="margin-top:-8px;">Открой любую смену, чтобы поправить игрушку или количество, удалить позицию или добавить новую. Сумма, склад и депозит пересчитаются автоматически.</p>
+      <button class="secondary" onclick="openShiftEditor()">Открыть редактор смен</button>
+    </section>
     <section id="brandingBox" class="card hidden">
       <h2>Баннер и аватарка магазина</h2>
       <div class="grid">
@@ -338,6 +344,16 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
   </div>
 </div>
 
+<div id="shiftEditorModal" class="modal hidden" style="z-index:110;">
+  <div class="modalbox large">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px;">
+      <h2 style="margin:0;">Редакция смен</h2>
+      <button class="secondary small" onclick="closeShiftEditor()">✕ Закрыть</button>
+    </div>
+    <div id="shiftEditorList"></div>
+  </div>
+</div>
+
 <div id="confirmModal" class="modal hidden">
   <div class="modalbox" style="max-width:420px">
     <h2 id="confirmTitle">Удалить?</h2><p class="muted" id="confirmText" style="margin-top:-8px;"></p>
@@ -362,15 +378,13 @@ const cover=p=>p.photo||(Array.isArray(p.photos)&&p.photos.length?p.photos[0]:nu
 const photosOf=p=>Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[]);
 const DEFAULT_MARGIN=15;
 function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[×]/g,'x').replace(/[х]/g,'x').replace(/[.,\-_/\\()]/g,' ').replace(/\s+/g,' ').trim()}
-
 function calcBubbleCm2(w,h,m){w=Number(w)||0;h=Number(h)||0;m=Number(m);if(!(w>0)||!(h>0))return 0;if(!Number.isFinite(m)||m<0)m=DEFAULT_MARGIN;return Math.round(w*h*(1+m/100)*100)/100}
 function fmtQty(q,unit){q=Number(q)||0;if(unit==='cm2'){var r=Math.round(q);return String(r).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' см²'}return q+' шт.'}
 function unitLabel(unit){return unit==='cm2'?'см²':'шт.'}
+function pluralToys(n){n=Math.abs(Math.floor(n))%100;var n1=n%10;if(n>10&&n<20)return 'игрушек';if(n1>1&&n1<5)return 'игрушки';if(n1===1)return 'игрушка';return 'игрушек'}
 
 function sortProductsList(list){
-  var el=$('catalogSort');
-  var mode=el?el.value:'default';
-  var arr=list.slice();
+  var el=$('catalogSort');var mode=el?el.value:'default';var arr=list.slice();
   if(mode==='name_asc') arr.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
   else if(mode==='name_desc') arr.sort(function(a,b){return String(b.name||'').localeCompare(String(a.name||''),'ru')});
   else if(mode==='price_asc') arr.sort(function(a,b){return (Number(a.price)||0)-(Number(b.price)||0)||String(a.name||'').localeCompare(String(b.name||''),'ru')});
@@ -399,6 +413,7 @@ async function showApp(){
   $('depositAdminBox').classList.toggle('hidden',!adm);
   $('brandingBox').classList.toggle('hidden',!adm);
   $('workerPinBox').classList.toggle('hidden',!adm);
+  $('shiftEditorBox').classList.toggle('hidden',!adm);
   $('date').value=new Date().toLocaleDateString('en-CA');
   if($('depositDate'))$('depositDate').value=new Date().toLocaleDateString('en-CA');
   $('entryItemsContainer').innerHTML='';$('note').value='';addEntryRow('','',true);
@@ -458,6 +473,8 @@ function toggleShiftDetails(id,btn){var el=$(id);if(!el)return;if(el.classList.c
 function renderWarehouse(){
   var wh=(appData&&appData.warehouse)||[],adm=currentUser&&currentUser.role==='admin';
   $('emptyWarehouse').classList.toggle('hidden',wh.length>0);
+  var actFilm=(appData.products||[]).filter(function(p){return p.active&&Number(p.bubbleWrapCm2)>0});
+  var avgFilm=actFilm.length?actFilm.reduce(function(s,p){return s+Number(p.bubbleWrapCm2)},0)/actFilm.length:0;
   var html='';
   ['packaging','fastening','clicker','other'].forEach(function(cat){
     var items=wh.filter(function(w){return (w.category||'other')===cat});
@@ -467,9 +484,13 @@ function renderWarehouse(){
       var q=Number(w.quantity)||0,m=Number(w.minQty)||0,unit=w.unit||'pcs';
       var cls='status-ok',bc='ok',bt='🔵 Есть';
       if(q<=0){cls='status-out';bc='out';bt='🔴 Нету'}else if(q<=m){cls='status-low';bc='low';bt='🟠 Заканчивается'}
-      var qBig=unit==='cm2'?fmtQty(q,'cm2'):(q+' <span style="font-size:13px;font-weight:500;color:var(--muted);">шт.</span>');
-      var qText=unit==='cm2'?qBig:(q+' <span style="font-size:13px;font-weight:500;color:var(--muted);">шт.</span>');
-      return '<div class="warehouse-card '+cls+'"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:6px;"><strong style="font-size:15px;word-break:break-word;">'+esc(w.name)+'</strong><span class="warehouse-badge '+bc+'">'+bt+'</span></div><div class="warehouse-qty">'+qText+'</div><div class="muted" style="font-size:12px;">Принято: '+fmtQty(w.received||0,unit)+' · Списано: '+fmtQty(w.used||0,unit)+'</div><div class="muted" style="font-size:12px;">Порог: '+fmtQty(m,unit)+'</div>'+(adm?'<div class="warehouse-actions"><button class="secondary" onclick="openReceive(\''+w.id+'\')">+ Приход</button><button class="secondary" onclick="openWarehouseModal(\''+w.id+'\')">Изменить</button><button class="danger" onclick="deleteWarehouseItem(\''+w.id+'\')">✕</button></div>':'')+'</div>';
+      var qText=unit==='cm2'?fmtQty(q,'cm2'):(q+' <span style="font-size:13px;font-weight:500;color:var(--muted);">шт.</span>');
+      var filmHint='';
+      if(unit==='cm2'&&avgFilm>0){
+        var cnt=q>0?Math.floor(q/avgFilm):0;
+        filmHint='<div class="muted" style="font-size:12px;color:#315bd6;">≈ можно сделать ещё <b>'+cnt+'</b> '+pluralToys(cnt)+' (в среднем '+Math.round(avgFilm)+' см²/шт.)</div>';
+      }
+      return '<div class="warehouse-card '+cls+'"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:6px;"><strong style="font-size:15px;word-break:break-word;">'+esc(w.name)+'</strong><span class="warehouse-badge '+bc+'">'+bt+'</span></div><div class="warehouse-qty">'+qText+'</div><div class="muted" style="font-size:12px;">Принято: '+fmtQty(w.received||0,unit)+' · Списано: '+fmtQty(w.used||0,unit)+'</div><div class="muted" style="font-size:12px;">Порог: '+fmtQty(m,unit)+'</div>'+filmHint+(adm?'<div class="warehouse-actions"><button class="secondary" onclick="openReceive(\''+w.id+'\')">+ Приход</button><button class="secondary" onclick="openWarehouseModal(\''+w.id+'\')">Изменить</button><button class="danger" onclick="deleteWarehouseItem(\''+w.id+'\')">✕</button></div>':'')+'</div>';
     }).join('');
     html+='</div></div>';
   });
@@ -659,6 +680,7 @@ function deleteShift(createdAt){
     try{var toDel=(appData.entries||[]).filter(function(e){return e.createdAt===createdAt});
       for(var i=0;i<toDel.length;i++){var e=toDel[i];if(currentUser.role==='admin'||e.userId===currentUser.id)await api('/api/entries/'+e.id,{method:'DELETE'})}
       await refresh();
+      if(!$('shiftEditorModal').classList.contains('hidden')) renderShiftEditor();
     }catch(err){openAlert('Ошибка',err.message)}
   });
 }
@@ -771,16 +793,91 @@ async function setWorkerPin(){try{await api('/api/admin/worker-pin',{method:'POS
 
 function exportCsv(){location.href='/api/export.csv'}
 
+/* ===== РЕДАКЦИЯ СМЕН ===== */
+function productOptionsHtml(selectedId){
+  var ps=(appData&&appData.products)||[];
+  var list=ps.slice().sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
+  var html='',found=false;
+  list.forEach(function(p){
+    if(!p.active && p.id!==selectedId) return;
+    if(p.id===selectedId) found=true;
+    html+='<option value="'+p.id+'"'+(p.id===selectedId?' selected':'')+'>'+esc(p.name)+(p.active?'':' (отключено)')+'</option>';
+  });
+  if(selectedId && !found) html='<option value="'+selectedId+'" selected>—</option>'+html;
+  return html;
+}
+function openShiftEditor(){ renderShiftEditor(); $('shiftEditorModal').classList.remove('hidden'); }
+function closeShiftEditor(){ $('shiftEditorModal').classList.add('hidden'); }
+function renderShiftEditor(){
+  if(!appData){ $('shiftEditorList').innerHTML='<p class="muted">Нет данных.</p>'; return; }
+  var entries=appData.entries||[], users=appData.users||[];
+  var map={};
+  entries.forEach(function(e){
+    if(!map[e.createdAt]) map[e.createdAt]={createdAt:e.createdAt,date:e.date,userId:e.userId,note:e.note,items:[],total:0,qty:0};
+    map[e.createdAt].items.push(e);
+    map[e.createdAt].total+=Number(e.total)||0;
+    map[e.createdAt].qty+=Number(e.quantity)||0;
+  });
+  var arr=Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))});
+  if(!arr.length){ $('shiftEditorList').innerHTML='<p class="muted">Пока нет смен для редактирования.</p>'; return; }
+  $('shiftEditorList').innerHTML=arr.map(function(s){
+    var u=users.find(function(x){return x.id===s.userId});
+    var itemsHtml=s.items.map(function(i){
+      return '<div class="se-item">'+
+        '<select class="se-prod" id="se-prod-'+i.id+'">'+productOptionsHtml(i.productId)+'</select>'+
+        '<input class="se-qty" id="se-qty-'+i.id+'" type="number" min="1" step="1" value="'+i.quantity+'">'+
+        '<button class="secondary small" onclick="seSaveItem(\''+i.id+'\')">Сохранить</button>'+
+        '<button class="danger small" onclick="seDeleteItem(\''+i.id+'\')">✕</button>'+
+      '</div>';
+    }).join('');
+    var cAt=s.createdAt.replace(/'/g,"\\'");
+    return '<div class="se-shift">'+
+      '<div class="se-head"><div><strong>'+esc(s.date)+'</strong> <span class="muted">— '+esc(u?u.name:'—')+'</span>'+(s.note?'<div class="entrymeta">💬 '+esc(s.note)+'</div>':'')+'</div><div style="text-align:right;"><div class="muted" style="font-size:12px;">Сумма смены</div><strong>'+money(s.total)+'</strong></div></div>'+
+      '<div>'+itemsHtml+'</div>'+
+      '<div class="se-add">'+
+        '<select class="se-new-prod">'+productOptionsHtml('')+'</select>'+
+        '<input class="se-new-qty" type="number" min="1" step="1" placeholder="Кол-во">'+
+        '<button class="secondary small" onclick="seAddItem(\''+cAt+'\',this)">+ Добавить</button>'+
+        '<button class="danger small" style="margin-left:auto;" onclick="deleteShift(\''+cAt+'\')">Удалить смену</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+async function seSaveItem(id){
+  var sel=$('se-prod-'+id), qty=$('se-qty-'+id);
+  if(!sel||!qty) return;
+  var q=Number(qty.value);
+  if(!Number.isInteger(q)||q<1){ openAlert('Ошибка','Количество должно быть целым от 1.'); return; }
+  try{ await api('/api/entries/'+id,{method:'PATCH',body:JSON.stringify({productId:sel.value,quantity:q})}); await refresh(); renderShiftEditor(); }
+  catch(e){ openAlert('Ошибка', e.message); }
+}
+function seDeleteItem(id){
+  openConfirm('Удалить позицию?','Позиция исчезнет из смены. Сумма и склад пересчитаются.','Удалить', async function(){
+    try{ await api('/api/entries/'+id,{method:'DELETE'}); await refresh(); renderShiftEditor(); }
+    catch(e){ openAlert('Ошибка', e.message); }
+  });
+}
+async function seAddItem(createdAt, btn){
+  var wrap=btn.closest('.se-add');
+  var sel=wrap.querySelector('.se-new-prod');
+  var qty=wrap.querySelector('.se-new-qty');
+  if(!sel.value){ openAlert('Ошибка','Выбери изделие.'); return; }
+  var q=Number(qty.value);
+  if(!Number.isInteger(q)||q<1){ openAlert('Ошибка','Количество должно быть целым от 1.'); return; }
+  try{ await api('/api/shifts/'+encodeURIComponent(createdAt)+'/entries',{method:'POST',body:JSON.stringify({productId:sel.value,quantity:q})}); await refresh(); renderShiftEditor(); }
+  catch(e){ openAlert('Ошибка', e.message); }
+}
+
 function openConfirm(t,x,ok,cb){$('confirmTitle').textContent=t;$('confirmText').textContent=x;$('confirmOkBtn').textContent=ok||'OK';confirmCb=cb||null;$('confirmModal').classList.remove('hidden')}
 function closeConfirm(){$('confirmModal').classList.add('hidden');confirmCb=null}
 function confirmOk(){var cb=confirmCb;closeConfirm();if(cb)cb()}
 function openAlert(t,x){$('alertTitle').textContent=t||'Сообщение';$('alertText').textContent=x||'';$('alertModal').classList.remove('hidden')}
 function closeAlert(){$('alertModal').classList.add('hidden')}
 
-['productModal','fieldPickerModal','warehouseModal','toyPickerModal','galleryModal','receiveModal','confirmModal','alertModal'].forEach(function(id){
+['productModal','fieldPickerModal','warehouseModal','toyPickerModal','galleryModal','receiveModal','shiftEditorModal','confirmModal','alertModal'].forEach(function(id){
   var el=$(id);if(!el)return;
   el.addEventListener('click',function(e){if(e.target!==el)return;
-    if(id==='productModal')closeProductModal();else if(id==='fieldPickerModal')closeFieldPicker();else if(id==='warehouseModal')closeWarehouseModal();else if(id==='toyPickerModal')closeToyPicker();else if(id==='galleryModal')closeGallery();else if(id==='receiveModal')closeReceive();else if(id==='confirmModal')closeConfirm();else if(id==='alertModal')closeAlert();
+    if(id==='productModal')closeProductModal();else if(id==='fieldPickerModal')closeFieldPicker();else if(id==='warehouseModal')closeWarehouseModal();else if(id==='toyPickerModal')closeToyPicker();else if(id==='galleryModal')closeGallery();else if(id==='receiveModal')closeReceive();else if(id==='shiftEditorModal')closeShiftEditor();else if(id==='confirmModal')closeConfirm();else if(id==='alertModal')closeAlert();
   });
 });
 document.addEventListener('keydown',function(e){
@@ -791,6 +888,7 @@ document.addEventListener('keydown',function(e){
     if(!$('productModal').classList.contains('hidden')){closeProductModal();return}
     if(!$('toyPickerModal').classList.contains('hidden')){closeToyPicker();return}
     if(!$('receiveModal').classList.contains('hidden')){closeReceive();return}
+    if(!$('shiftEditorModal').classList.contains('hidden')){closeShiftEditor();return}
     if(!$('confirmModal').classList.contains('hidden')){closeConfirm();return}
     if(!$('alertModal').classList.contains('hidden')){closeAlert();return}
   }
