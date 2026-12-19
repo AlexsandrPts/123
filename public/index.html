@@ -26,6 +26,7 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
 .warehouse-section{margin-bottom:22px}.warehouse-section h3{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .fp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--product-bg);color:var(--text);cursor:pointer;text-align:left;min-height:auto;font-weight:500}.fp-item:hover{border-color:#315bd6;background:var(--stat-bg)}.fp-item.current{border-color:#315bd6;background:rgba(49,91,214,.08)}.fp-item .nm{font-weight:650}.fp-item .mt{font-size:12px;color:var(--muted);white-space:nowrap}.fp-item.st-ok{border-left:4px solid #315bd6}.fp-item.st-low{border-left:4px solid #f59e0b}.fp-item.st-out{border-left:4px solid #e11d48}.fp-item .mt.low{color:#b45309}.fp-item .mt.out{color:#e11d48}
 .fp-list{max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.fp-current-note{font-size:12px;color:#b45309;background:rgba(245,158,11,.1);border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.bubble-preview{font-size:12px;color:var(--muted);margin-top:6px}
 @media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.warehouse-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px}.tabs-nav{gap:4px;padding-bottom:8px}.tab-btn{padding:6px 12px;font-size:14px}.picker-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.photo-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}.shop-hero{margin:-14px -16px 16px}.banner{height:130px}.avatar{width:54px;height:54px;font-size:18px;margin-top:-32px}.shop-title h1{font-size:17px}}
 </style>
 </head>
@@ -120,14 +121,27 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
   <div id="tab-warehouse" class="tab-content hidden">
     <section id="warehouseAdminBox" class="card hidden">
       <h2>Добавить расходник на склад</h2>
-      <p class="muted" style="margin-top:-8px;margin-bottom:14px;">Выбери категорию. Название должно совпадать с полем в карточке игрушки (упаковка / крепление / кликер) — тогда он будет списываться автоматически. Опечатки распознаются.</p>
+      <p class="muted" style="margin-top:-8px;margin-bottom:14px;">Выбери категорию и единицу измерения. Для пупырки — единица «см²» и можно сразу вписать рулон (ширина × длина) — посчитается площадь.</p>
       <div class="grid">
         <div class="field"><label for="whName">Название расходника</label><input id="whName" maxlength="100" list="whSuggest" spellcheck="true" lang="ru" placeholder="Например, Коробка малая"><datalist id="whSuggest"></datalist></div>
         <div class="field"><label for="whCategory">Категория</label><select id="whCategory"><option value="packaging">📦 Упаковка</option><option value="fastening">🔗 Крепление</option><option value="clicker">🎛 Кликер / свитч</option><option value="other">📎 Другое</option></select></div>
       </div>
       <div class="grid">
-        <div class="field"><label for="whQty">Количество на складе сейчас (шт.)</label><input id="whQty" type="number" step="1" placeholder="Например, 100"></div>
-        <div class="field"><label for="whMinQty">Порог «Заканчивается» (шт.)</label><input id="whMinQty" type="number" min="0" step="1" value="10"></div>
+        <div class="field"><label for="whUnit">Единица измерения</label><select id="whUnit" onchange="toggleRollHelperAdd()"><option value="pcs">шт.</option><option value="cm2">см² (площадь, для пупырки)</option></select></div>
+        <div class="field"><label for="whQty">Количество на складе сейчас (<span id="whQtyUnitLabel">шт.</span>)</label><input id="whQty" type="number" step="0.01" placeholder="Например, 100"></div>
+      </div>
+      <div id="whRollHelper" class="field hidden">
+        <label>Быстрый расчёт рулона: ширина (см) × длина (м)</label>
+        <div class="row" style="gap:8px;">
+          <input id="whRollW" type="number" min="0" step="0.1" placeholder="Ширина, см" style="flex:1;">
+          <span>×</span>
+          <input id="whRollL" type="number" min="0" step="0.1" placeholder="Длина, м" style="flex:1;">
+          <button class="secondary" type="button" onclick="calcRollToQty()">Подставить</button>
+        </div>
+        <div class="bubble-preview" id="whRollPreview"></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label for="whMinQty">Порог «Заканчивается» (<span id="whMinUnitLabel">шт.</span>)</label><input id="whMinQty" type="number" min="0" step="0.01" value="10"></div>
       </div>
       <button onclick="addWarehouseItem()">Добавить на склад</button>
       <div id="warehouseMessage"></div>
@@ -235,6 +249,25 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       <div id="hintClicker" class="muted" style="font-size:11px;margin-top:4px;"></div>
     </div>
 
+    <div class="field" style="border-top:1px dashed var(--border);padding-top:12px;margin-top:14px;">
+      <label style="color:#315bd6;">🫧 Пупырка (расход на 1 шт.)</label>
+      <div class="row" style="gap:8px;">
+        <div style="flex:1;min-width:90px;">
+          <label for="editBwW" style="font-weight:500;font-size:11px;color:var(--muted);">Ширина, см</label>
+          <input id="editBwW" type="number" min="0" step="0.1" placeholder="20" oninput="updateBubblePreview()">
+        </div>
+        <div style="flex:1;min-width:90px;">
+          <label for="editBwH" style="font-weight:500;font-size:11px;color:var(--muted);">Высота, см</label>
+          <input id="editBwH" type="number" min="0" step="0.1" placeholder="20" oninput="updateBubblePreview()">
+        </div>
+        <div style="flex:1;min-width:90px;">
+          <label for="editBwM" style="font-weight:500;font-size:11px;color:var(--muted);">Запас, %</label>
+          <input id="editBwM" type="number" min="0" max="500" step="1" placeholder="15" oninput="updateBubblePreview()">
+        </div>
+      </div>
+      <div class="bubble-preview" id="bubblePreview">На 1 шт.: 0 см²</div>
+    </div>
+
     <div id="productModalMessage"></div>
     <div class="modal-actions"><button class="secondary" onclick="closeProductModal()">Отмена</button><button onclick="saveProduct()" id="saveProductBtn">Сохранить</button></div>
   </div>
@@ -258,8 +291,9 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
     <input type="hidden" id="editWhId">
     <div class="field"><label for="editWhName">Название</label><input id="editWhName" maxlength="100" spellcheck="true" lang="ru"></div>
     <div class="field"><label for="editWhCategory">Категория</label><select id="editWhCategory"><option value="packaging">📦 Упаковка</option><option value="fastening">🔗 Крепление</option><option value="clicker">🎛 Кликер / свитч</option><option value="other">📎 Другое</option></select></div>
-    <div class="field"><label for="editWhQty">Количество на складе сейчас (шт.)</label><input id="editWhQty" type="number" step="1"></div>
-    <div class="field"><label for="editWhMinQty">Порог «Заканчивается» (шт.)</label><input id="editWhMinQty" type="number" min="0" step="1"></div>
+    <div class="field"><label for="editWhUnit">Единица измерения</label><select id="editWhUnit"><option value="pcs">шт.</option><option value="cm2">см² (площадь)</option></select></div>
+    <div class="field"><label for="editWhQty">Количество на складе сейчас</label><input id="editWhQty" type="number" step="0.01"></div>
+    <div class="field"><label for="editWhMinQty">Порог «Заканчивается»</label><input id="editWhMinQty" type="number" min="0" step="0.01"></div>
     <div id="warehouseModalMessage"></div>
     <div class="modal-actions"><button class="secondary" onclick="closeWarehouseModal()">Отмена</button><button onclick="saveWarehouseItem()">Сохранить</button></div>
   </div>
@@ -289,7 +323,16 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
   <div class="modalbox" style="max-width:420px">
     <h2>Приход на склад</h2>
     <p class="muted" style="margin-top:-8px;">Расходник: <b id="recvName"></b></p>
-    <div class="field"><label for="recvAdd">Сколько пришло, шт.</label><input id="recvAdd" type="number" min="1" step="1" placeholder="Например, 100" onkeydown="if(event.key==='Enter')submitReceive()"></div>
+    <div class="field"><label for="recvAdd">Сколько пришло (<span id="recvUnitLabel">шт.</span>)</label><input id="recvAdd" type="number" min="0" step="0.01" placeholder="Например, 100" onkeydown="if(event.key==='Enter')submitReceive()"></div>
+    <div id="recvRollHelper" class="field hidden">
+      <label>Быстрый расчёт рулона: ширина (см) × длина (м)</label>
+      <div class="row" style="gap:8px;">
+        <input id="recvRollW" type="number" min="0" step="0.1" placeholder="Ширина, см" style="flex:1;">
+        <span>×</span>
+        <input id="recvRollL" type="number" min="0" step="0.1" placeholder="Длина, м" style="flex:1;">
+        <button class="secondary" type="button" onclick="calcReceiveRoll()">Подставить</button>
+      </div>
+    </div>
     <div id="receiveMessage"></div>
     <div class="modal-actions"><button class="secondary" onclick="closeReceive()">Отмена</button><button onclick="submitReceive()">Добавить</button></div>
   </div>
@@ -310,14 +353,19 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
 </div>
 
 <script>
-var currentUser=null,appData=null,currentPickerRow=null,editPhotos=[],editCoverIndex=-1,galleryPhotos=[],galleryIndex=0,confirmCb=null,receiveId=null;
+var currentUser=null,appData=null,currentPickerRow=null,editPhotos=[],editCoverIndex=-1,galleryPhotos=[],galleryIndex=0,confirmCb=null,receiveId=null,receiveUnit='pcs';
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(n)||0);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS={packaging:{icon:'📦',label:'Упаковка'},fastening:{icon:'🔗',label:'Крепление'},clicker:{icon:'🎛',label:'Кликер / свитч'},other:{icon:'📎',label:'Другое'}};
 const cover=p=>p.photo||(Array.isArray(p.photos)&&p.photos.length?p.photos[0]:null);
 const photosOf=p=>Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[]);
+const DEFAULT_MARGIN=15;
 function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[×]/g,'x').replace(/[х]/g,'x').replace(/[.,\-_/\\()]/g,' ').replace(/\s+/g,' ').trim()}
+
+function calcBubbleCm2(w,h,m){w=Number(w)||0;h=Number(h)||0;m=Number(m);if(!(w>0)||!(h>0))return 0;if(!Number.isFinite(m)||m<0)m=DEFAULT_MARGIN;return Math.round(w*h*(1+m/100)*100)/100}
+function fmtQty(q,unit){q=Number(q)||0;if(unit==='cm2'){var r=Math.round(q);return String(r).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' см²'}return q+' шт.'}
+function unitLabel(unit){return unit==='cm2'?'см²':'шт.'}
 
 function sortProductsList(list){
   var el=$('catalogSort');
@@ -416,30 +464,52 @@ function renderWarehouse(){
     if(!items.length)return;
     html+='<div class="warehouse-section"><h3>'+CATS[cat].icon+' '+CATS[cat].label+' <span class="muted" style="font-weight:400;font-size:12px;">('+items.length+')</span></h3><div class="warehouse-grid">';
     html+=items.map(function(w){
-      var q=Number(w.quantity)||0,m=Number(w.minQty)||0,cls='status-ok',bc='ok',bt='🔵 Есть';
+      var q=Number(w.quantity)||0,m=Number(w.minQty)||0,unit=w.unit||'pcs';
+      var cls='status-ok',bc='ok',bt='🔵 Есть';
       if(q<=0){cls='status-out';bc='out';bt='🔴 Нету'}else if(q<=m){cls='status-low';bc='low';bt='🟠 Заканчивается'}
-      return '<div class="warehouse-card '+cls+'"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:6px;"><strong style="font-size:15px;word-break:break-word;">'+esc(w.name)+'</strong><span class="warehouse-badge '+bc+'">'+bt+'</span></div><div class="warehouse-qty">'+q+' <span style="font-size:13px;font-weight:500;color:var(--muted);">шт.</span></div><div class="muted" style="font-size:12px;">Принято: '+(w.received!=null?w.received:0)+' · Списано: '+(w.used!=null?w.used:0)+'</div><div class="muted" style="font-size:12px;">Порог: '+m+' шт.</div>'+(adm?'<div class="warehouse-actions"><button class="secondary" onclick="openReceive(\''+w.id+'\')">+ Приход</button><button class="secondary" onclick="openWarehouseModal(\''+w.id+'\')">Изменить</button><button class="danger" onclick="deleteWarehouseItem(\''+w.id+'\')">✕</button></div>':'')+'</div>';
+      var qBig=unit==='cm2'?fmtQty(q,'cm2'):(q+' <span style="font-size:13px;font-weight:500;color:var(--muted);">шт.</span>');
+      var qText=unit==='cm2'?qBig:(q+' <span style="font-size:13px;font-weight:500;color:var(--muted);">шт.</span>');
+      return '<div class="warehouse-card '+cls+'"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:6px;"><strong style="font-size:15px;word-break:break-word;">'+esc(w.name)+'</strong><span class="warehouse-badge '+bc+'">'+bt+'</span></div><div class="warehouse-qty">'+qText+'</div><div class="muted" style="font-size:12px;">Принято: '+fmtQty(w.received||0,unit)+' · Списано: '+fmtQty(w.used||0,unit)+'</div><div class="muted" style="font-size:12px;">Порог: '+fmtQty(m,unit)+'</div>'+(adm?'<div class="warehouse-actions"><button class="secondary" onclick="openReceive(\''+w.id+'\')">+ Приход</button><button class="secondary" onclick="openWarehouseModal(\''+w.id+'\')">Изменить</button><button class="danger" onclick="deleteWarehouseItem(\''+w.id+'\')">✕</button></div>':'')+'</div>';
     }).join('');
     html+='</div></div>';
   });
   $('warehouseSections').innerHTML=html;
 }
 
+function toggleRollHelperAdd(){
+  var unit=$('whUnit').value;
+  $('whQtyUnitLabel').textContent=unitLabel(unit);
+  $('whMinUnitLabel').textContent=unitLabel(unit);
+  $('whRollHelper').classList.toggle('hidden',unit!=='cm2');
+  if(unit!=='cm2'){$('whRollW').value='';$('whRollL').value='';$('whRollPreview').textContent='';}
+}
+function calcRollToQty(){
+  var w=Number($('whRollW').value)||0,l=Number($('whRollL').value)||0;
+  var cm2=w*l*100;
+  $('whRollPreview').textContent=cm2>0?('Площадь рулона: '+fmtQty(cm2,'cm2')):'Заполни ширину и длину рулона';
+  if(cm2>0)$('whQty').value=Math.round(cm2*100)/100;
+}
+function calcReceiveRoll(){
+  var w=Number($('recvRollW').value)||0,l=Number($('recvRollL').value)||0;
+  var cm2=w*l*100;
+  if(cm2>0)$('recvAdd').value=Math.round(cm2*100)/100;
+}
+
 async function addWarehouseItem(){
   var msg=$('warehouseMessage');msg.className='';msg.textContent='';
   var name=$('whName').value.trim();
   if(!name){msg.className='error';msg.textContent='Введи название расходника.';return}
-  try{await api('/api/warehouse',{method:'POST',body:JSON.stringify({name:name,quantity:$('whQty').value,minQty:$('whMinQty').value,category:$('whCategory').value})});$('whName').value='';$('whQty').value='';$('whMinQty').value='10';msg.className='success';msg.textContent='Добавлено.';await refresh()}
+  try{await api('/api/warehouse',{method:'POST',body:JSON.stringify({name:name,quantity:$('whQty').value,minQty:$('whMinQty').value,category:$('whCategory').value,unit:$('whUnit').value})});$('whName').value='';$('whQty').value='';$('whMinQty').value='10';msg.className='success';msg.textContent='Добавлено.';await refresh()}
   catch(e){msg.className='error';msg.textContent=e.message}
 }
-function openWarehouseModal(id){var w=((appData&&appData.warehouse)||[]).find(function(x){return x.id===id});if(!w)return;$('editWhId').value=w.id;$('editWhName').value=w.name||'';$('editWhCategory').value=w.category||'other';$('editWhQty').value=w.quantity!=null?w.quantity:0;$('editWhMinQty').value=w.minQty!=null?w.minQty:10;$('warehouseModalMessage').textContent='';$('warehouseModal').classList.remove('hidden')}
+function openWarehouseModal(id){var w=((appData&&appData.warehouse)||[]).find(function(x){return x.id===id});if(!w)return;$('editWhId').value=w.id;$('editWhName').value=w.name||'';$('editWhCategory').value=w.category||'other';$('editWhUnit').value=w.unit||'pcs';$('editWhQty').value=w.quantity!=null?w.quantity:0;$('editWhMinQty').value=w.minQty!=null?w.minQty:10;$('warehouseModalMessage').textContent='';$('warehouseModal').classList.remove('hidden')}
 function closeWarehouseModal(){$('warehouseModal').classList.add('hidden')}
 async function saveWarehouseItem(){
   var msg=$('warehouseModalMessage');msg.className='';msg.textContent='';
-  try{await api('/api/warehouse/'+$('editWhId').value,{method:'PATCH',body:JSON.stringify({name:$('editWhName').value,quantity:$('editWhQty').value,minQty:$('editWhMinQty').value,category:$('editWhCategory').value})});closeWarehouseModal();await refresh()}
+  try{await api('/api/warehouse/'+$('editWhId').value,{method:'PATCH',body:JSON.stringify({name:$('editWhName').value,quantity:$('editWhQty').value,minQty:$('editWhMinQty').value,category:$('editWhCategory').value,unit:$('editWhUnit').value})});closeWarehouseModal();await refresh()}
   catch(e){msg.className='error';msg.textContent=e.message}
 }
-function openReceive(id){var w=((appData&&appData.warehouse)||[]).find(function(x){return x.id===id});if(!w)return;receiveId=id;$('recvName').textContent=w.name;$('recvAdd').value='';$('receiveMessage').textContent='';$('receiveModal').classList.remove('hidden');setTimeout(function(){$('recvAdd').focus()},100)}
+function openReceive(id){var w=((appData&&appData.warehouse)||[]).find(function(x){return x.id===id});if(!w)return;receiveId=id;receiveUnit=w.unit||'pcs';$('recvName').textContent=w.name+' ('+fmtQty(w.quantity,w.unit||'pcs')+')';$('recvUnitLabel').textContent=unitLabel(receiveUnit);$('recvAdd').value='';$('recvRollW').value='';$('recvRollL').value='';$('recvRollHelper').classList.toggle('hidden',receiveUnit!=='cm2');$('receiveMessage').textContent='';$('receiveModal').classList.remove('hidden');setTimeout(function(){$('recvAdd').focus()},100)}
 function closeReceive(){$('receiveModal').classList.add('hidden');receiveId=null}
 async function submitReceive(){
   if(!receiveId)return;var add=Number($('recvAdd').value);
@@ -454,7 +524,7 @@ function updateHints(){
     var inp=$(pr[0]),h=$(pr[1]);if(!inp||!h)return;var v=(inp.value||'').trim();if(!v){h.textContent='';return}
     var list=(appData&&appData.warehouse)||[];
     var w=list.find(function(x){return norm(x.name)===norm(v)});
-    if(w){h.style.color='var(--muted)';h.textContent='✓ Связано со складом: «'+w.name+'» — остаток '+w.quantity+' шт.'}
+    if(w){h.style.color='var(--muted)';h.textContent='✓ Связано со складом: «'+w.name+'» — остаток '+fmtQty(w.quantity,w.unit||'pcs')}
     else{h.style.color='#b45309';h.textContent='⚠ Такого расходника нет на складе — списание не сработает.'}
   });
 }
@@ -493,10 +563,10 @@ function renderFieldPicker(){
     return;
   }
   $('fpList').innerHTML=list.map(function(w){
-    var q2=Number(w.quantity)||0, m=Number(w.minQty)||0;
-    var cls='st-ok',mcls='',mt='остаток: '+q2+' шт.';
+    var q2=Number(w.quantity)||0, m=Number(w.minQty)||0, unit=w.unit||'pcs';
+    var cls='st-ok',mcls='',mt='остаток: '+fmtQty(q2,unit);
     if(q2<=0){cls='st-out';mcls='out';mt='нет на складе'}
-    else if(q2<=m){cls='st-low';mcls='low';mt='заканчивается · '+q2+' шт.'}
+    else if(q2<=m){cls='st-low';mcls='low';mt='заканчивается · '+fmtQty(q2,unit)}
     var isCur=cur&&norm(w.name)===norm(cur);
     return '<button type="button" class="fp-item '+cls+' '+(isCur?'current':'')+'" onclick="fpPick(\''+esc(w.name).replace(/'/g,"\\'")+'\')"><span class="nm">'+esc(w.name)+'</span><span class="mt '+mcls+'">'+esc(mt)+'</span></button>';
   }).join('');
@@ -505,6 +575,17 @@ function fpPick(v){var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();c
 function fpApplyNew(){var v=$('fpNew').value.trim();if(!v)return;var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();closeFieldPicker()}
 function fpClear(){var t=$( $('fpTarget').value );if(t)t.value='';updateHints();closeFieldPicker()}
 function closeFieldPicker(){$('fieldPickerModal').classList.add('hidden')}
+
+function updateBubblePreview(){
+  var w=Number($('editBwW').value)||0,h=Number($('editBwH').value)||0,m=$('editBwM').value;
+  var cm2=calcBubbleCm2(w,h,m===''?DEFAULT_MARGIN:m);
+  var el=$('bubblePreview');
+  if(cm2>0){
+    var mm=(m===''||!Number.isFinite(Number(m)))?DEFAULT_MARGIN:Number(m);
+    el.textContent='На 1 шт.: '+w+'×'+h+' см +'+mm+'% = '+fmtQty(cm2,'cm2');
+    el.style.color='var(--text)';
+  } else { el.textContent='На 1 шт.: 0 см²'; el.style.color='var(--muted)'; }
+}
 
 function addEntryRow(pid,qty,skipDraft){
   pid=pid||'';qty=(qty==null?'':qty);
@@ -582,7 +663,6 @@ function deleteShift(createdAt){
   });
 }
 
-/* ===== УДАЛЕНИЕ ИЗДЕЛИЯ ===== */
 function deleteProduct(id){
   var p=(appData.products||[]).find(function(x){return x.id===id});
   if(!p) return;
@@ -609,7 +689,13 @@ function productCard(p){
   if(p.packaging)mt.push('<span>📦 '+esc(p.packaging)+'</span>');
   if(p.fastening)mt.push('<span>🔗 '+esc(p.fastening)+'</span>');
   if(p.clicker)mt.push('<span>🎛 '+esc(p.clicker)+'</span>');
-  return '<div class="productcard"><div class="productphoto" onclick="openGallery(\''+p.id+'\')" style="cursor:pointer;"><div class="productphoto-inner">'+ph+(cnt>1?'<span class="photo-count-badge">📷 '+cnt+'</span>':'')+'</div></div><div class="productinfo"><div class="productname">'+esc(p.name)+'</div><div class="pricebadge">'+money(p.price)+' / шт.</div><div class="productmeta">'+(mt.join('')||'<span class="muted">упаковка и крепление не заданы</span>')+'</div><div class="productactions"><button class="secondary" onclick="openProductModal(\''+p.id+'\')">Изменить</button><button class="secondary" onclick="toggleProduct(\''+p.id+'\','+(!p.active)+')">'+(p.active?'Отключить':'Вернуть')+'</button></div><div style="margin-top:4px;"><button class="danger small" style="width:100%;" onclick="deleteProduct(\''+p.id+'\')">Удалить</button></div></div></div>';
+  var bwInfo='';
+  if(Number(p.bubbleWrapWidthCm)>0 && Number(p.bubbleWrapHeightCm)>0){
+    bwInfo='<span>🫧 '+p.bubbleWrapWidthCm+'×'+p.bubbleWrapHeightCm+' см'+(p.bubbleWrapMarginPct?(' +'+p.bubbleWrapMarginPct+'%'):'')+' = '+fmtQty(p.bubbleWrapCm2||0,'cm2')+'/шт.</span>';
+  } else if(Number(p.bubbleWrapCm2)>0){
+    bwInfo='<span>🫧 '+fmtQty(p.bubbleWrapCm2,'cm2')+'/шт.</span>';
+  }
+  return '<div class="productcard"><div class="productphoto" onclick="openGallery(\''+p.id+'\')" style="cursor:pointer;"><div class="productphoto-inner">'+ph+(cnt>1?'<span class="photo-count-badge">📷 '+cnt+'</span>':'')+'</div></div><div class="productinfo"><div class="productname">'+esc(p.name)+'</div><div class="pricebadge">'+money(p.price)+' / шт.</div><div class="productmeta">'+(mt.join('')||'<span class="muted">упаковка и крепление не заданы</span>')+bwInfo+'</div><div class="productactions"><button class="secondary" onclick="openProductModal(\''+p.id+'\')">Изменить</button><button class="secondary" onclick="toggleProduct(\''+p.id+'\','+(!p.active)+')">'+(p.active?'Отключить':'Вернуть')+'</button></div><div style="margin-top:4px;"><button class="danger small" style="width:100%;" onclick="deleteProduct(\''+p.id+'\')">Удалить</button></div></div></div>';
 }
 
 function renderPhotos(){
@@ -639,9 +725,12 @@ function openProductModal(id){
   $('editProductId').value=p?p.id:'';$('productModalTitle').textContent=p?'Редактировать изделие':'Новое изделие';
   $('editName').value=p?p.name:'';$('editPrice').value=p?p.price:'';
   $('editPackaging').value=p?(p.packaging||''):'';$('editFastening').value=p?(p.fastening||''):'';$('editClicker').value=p?(p.clicker||''):'';
+  $('editBwW').value=p&&Number(p.bubbleWrapWidthCm)>0?p.bubbleWrapWidthCm:'';
+  $('editBwH').value=p&&Number(p.bubbleWrapHeightCm)>0?p.bubbleWrapHeightCm:'';
+  $('editBwM').value=(p&&p.bubbleWrapMarginPct!==undefined&&p.bubbleWrapMarginPct!==null)?p.bubbleWrapMarginPct:'';
   editPhotos=p?photosOf(p).map(function(u){return {url:u}}):[];
   editCoverIndex=p?Math.max(0,photosOf(p).indexOf(cover(p))):-1;if(!editPhotos.length)editCoverIndex=-1;
-  renderPhotos();updateHints();
+  renderPhotos();updateHints();updateBubblePreview();
   $('productModalMessage').textContent='';$('photoInput').value='';$('productModal').classList.remove('hidden');
   setTimeout(function(){$('editName').focus()},50);
 }
@@ -649,7 +738,7 @@ function closeProductModal(){$('productModal').classList.add('hidden');editPhoto
 
 async function saveProduct(){
   var id=$('editProductId').value,msg=$('productModalMessage');msg.className='';msg.textContent='';
-  var body={name:$('editName').value,price:$('editPrice').value,packaging:$('editPackaging').value,fastening:$('editFastening').value,clicker:$('editClicker').value,photos:editPhotos.map(function(x){return x.url}),coverIndex:editCoverIndex};
+  var body={name:$('editName').value,price:$('editPrice').value,packaging:$('editPackaging').value,fastening:$('editFastening').value,clicker:$('editClicker').value,bubbleWrapWidthCm:$('editBwW').value||0,bubbleWrapHeightCm:$('editBwH').value||0,bubbleWrapMarginPct:$('editBwM').value===''?DEFAULT_MARGIN:Number($('editBwM').value),photos:editPhotos.map(function(x){return x.url}),coverIndex:editCoverIndex};
   $('saveProductBtn').disabled=true;
   try{if(id)await api('/api/products/'+id,{method:'PATCH',body:JSON.stringify(body)});else await api('/api/products',{method:'POST',body:JSON.stringify(body)});closeProductModal();await refresh()}
   catch(e){msg.className='error';msg.textContent=e.message}
@@ -708,6 +797,7 @@ document.addEventListener('keydown',function(e){
   if(!$('galleryModal').classList.contains('hidden')){if(e.key==='ArrowLeft')galleryStep(-1);if(e.key==='ArrowRight')galleryStep(1)}
 });
 
+toggleRollHelperAdd();
 (async function(){try{var r=await api('/api/me');currentUser=r.user;await showApp()}catch(e){}})();
 </script>
 </body>
