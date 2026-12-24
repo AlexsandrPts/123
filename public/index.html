@@ -259,6 +259,12 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       <div id="hintClicker" class="muted" style="font-size:11px;margin-top:4px;"></div>
     </div>
 
+    <div class="field">
+      <label for="editClickerCount">Свитчей на 1 шт.</label>
+      <input id="editClickerCount" type="number" min="1" step="1" value="1" placeholder="1">
+      <div class="muted" style="font-size:11px;margin-top:4px;">Сколько свитчей уходит на одну игрушку (например, 1 или 4). Склад будет умножать расход кликеров на это число.</div>
+    </div>
+
     <div class="field" style="border-top:1px dashed var(--border);padding-top:12px;margin-top:14px;">
       <label style="color:#315bd6;">🫧 Пупырка (расход на 1 шт.)</label>
       <div class="row" style="gap:8px;">
@@ -411,6 +417,7 @@ const CATS={packaging:{icon:'📦',label:'Упаковка'},fastening:{icon:'�
 const cover=p=>p.photo||(Array.isArray(p.photos)&&p.photos.length?p.photos[0]:null);
 const photosOf=p=>Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[]);
 const DEFAULT_MARGIN=15;
+const toCount=v=>{var n=Number(v);if(!Number.isFinite(n)||n<1)return 1;return Math.round(n)};
 function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[×]/g,'x').replace(/[х]/g,'x').replace(/[.,\-_/\\()]/g,' ').replace(/\s+/g,' ').trim()}
 function calcBubbleCm2(w,h,m){w=Number(w)||0;h=Number(h)||0;m=Number(m);if(!(w>0)||!(h>0))return 0;if(!Number.isFinite(m)||m<0)m=DEFAULT_MARGIN;return Math.round(w*h*(1+m/100)*100)/100}
 function fmtQty(q,unit){q=Number(q)||0;if(unit==='cm2'){var r=Math.round(q);return String(r).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' см²'}return q+' шт.'}
@@ -535,7 +542,7 @@ async function refresh(){
     var f=s.items[0],other=s.items.length-1;
     var sum=esc(f.productName)+' ('+f.quantity+' шт.)'+(other>0?' и еще '+other+' вид(ов)':'');
     var did='d_'+String(s.createdAt).replace(/[^a-zA-Z0-9]/g,'');
-    var list=s.items.map(function(i){var mt=[];if(i.packaging)mt.push('📦 '+esc(i.packaging));if(i.fastening)mt.push('🔗 '+esc(i.fastening));if(i.clicker)mt.push('🎛 '+esc(i.clicker));return '<div class="shift-item"><span>'+esc(i.productName)+' <span class="muted" style="font-size:12px;">('+i.quantity+' шт. × '+money(i.price)+')</span>'+(mt.length?'<div class="entrymeta">'+mt.join(' · ')+'</div>':'')+'</span><b>'+money(i.total)+'</b></div>'}).join('');
+    var list=s.items.map(function(i){var mt=[];if(i.packaging)mt.push('📦 '+esc(i.packaging));if(i.fastening)mt.push('🔗 '+esc(i.fastening));if(i.clicker)mt.push('🎛 '+esc(i.clicker)+(Number(i.clickerCount)>1?' ×'+i.clickerCount:''));return '<div class="shift-item"><span>'+esc(i.productName)+' <span class="muted" style="font-size:12px;">('+i.quantity+' шт. × '+money(i.price)+')</span>'+(mt.length?'<div class="entrymeta">'+mt.join(' · ')+'</div>':'')+'</span><b>'+money(i.total)+'</b></div>'}).join('');
     return '<div class="shift-card '+(paid?'paid':'unpaid')+'"><div class="shift-header"><div><div style="font-size:16px;font-weight:700;">'+esc(s.date)+' <span style="font-weight:400;font-size:14px;color:var(--muted);">— '+esc(u?u.name:'—')+'</span></div>'+(s.note?'<div class="entrymeta" style="color:#315bd6;font-style:italic;margin-top:6px;">💬 '+esc(s.note)+'</div>':'')+'</div><div style="text-align:right;"><span class="shift-badge '+(paid?'paid':'unpaid')+'">'+(paid?'✅ Выплачено':'⏳ Ожидает')+'</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">Выплата за смену</div><div class="shift-total">'+money(s.totalMoney)+'</div></div></div><div class="shift-summary"><span style="font-size:14px;">📦 '+sum+'</span>'+(other>0?'<button class="secondary small" onclick="toggleShiftDetails(\''+did+'\',this)">Показать все ('+s.items.length+')</button>':'')+'</div><div id="'+did+'" class="shift-details hidden">'+list+'</div><div class="shift-footer"><span class="muted">Всего изделий: <b>'+s.totalQty+' шт.</b></span>'+(cd?'<button class="danger small" onclick="deleteShift(\''+s.createdAt+'\')">Удалить смену</button>':'')+'</div></div>';
   }).join('');
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
@@ -870,7 +877,7 @@ function productCard(p){
   var c=cover(p),cnt=photosOf(p).length,ph=c?'<img src="'+esc(c)+'" alt="" loading="lazy">':'<span>нет фото</span>',mt=[];
   if(p.packaging)mt.push('<span>📦 '+esc(p.packaging)+'</span>');
   if(p.fastening)mt.push('<span>🔗 '+esc(p.fastening)+'</span>');
-  if(p.clicker)mt.push('<span>🎛 '+esc(p.clicker)+'</span>');
+  if(p.clicker){var cc=toCount(p.clickerCountPerItem);mt.push('<span>🎛 '+esc(p.clicker)+(cc>1?' ×'+cc:'')+'</span>');}
   var bwInfo='';
   var effW=Number(p.effBubbleWrapWidthCm)||0, effH=Number(p.effBubbleWrapHeightCm)||0, effM=Number(p.effBubbleWrapMarginPct)||0;
   if(effW>0 && effH>0 && Number(p.bubbleWrapCm2)>0){
@@ -908,6 +915,7 @@ function openProductModal(id){
   fillCategoryOptions(p&&p.categoryId?p.categoryId:'');
   $('editName').value=p?p.name:'';$('editPrice').value=p?p.price:'';
   $('editPackaging').value=p?(p.packaging||''):'';$('editFastening').value=p?(p.fastening||''):'';$('editClicker').value=p?(p.clicker||''):'';
+  $('editClickerCount').value=p?toCount(p.clickerCountPerItem):1;
   $('editBwW').value=p&&Number(p.bubbleWrapWidthCm)>0?p.bubbleWrapWidthCm:'';
   $('editBwH').value=p&&Number(p.bubbleWrapHeightCm)>0?p.bubbleWrapHeightCm:'';
   $('editBwM').value=(p&&p.bubbleWrapWidthCm>0&&p.bubbleWrapHeightCm>0&&p.bubbleWrapMarginPct!==undefined&&p.bubbleWrapMarginPct!==null)?p.bubbleWrapMarginPct:'';
@@ -922,6 +930,7 @@ function closeProductModal(){$('productModal').classList.add('hidden');editPhoto
 async function saveProduct(){
   var id=$('editProductId').value,msg=$('productModalMessage');msg.className='';msg.textContent='';
   var body={name:$('editName').value,price:$('editPrice').value,packaging:$('editPackaging').value,fastening:$('editFastening').value,clicker:$('editClicker').value,
+    clickerCountPerItem:$('editClickerCount').value||1,
     categoryId:$('editCategory').value||null,
     bubbleWrapWidthCm:$('editBwW').value||0,bubbleWrapHeightCm:$('editBwH').value||0,
     bubbleWrapMarginPct:$('editBwM').value===''?DEFAULT_MARGIN:Number($('editBwM').value),
