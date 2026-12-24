@@ -25,27 +25,31 @@ function calcBubbleCm2(widthCm,heightCm,marginPct){
   const margin=Number.isFinite(m)&&m>=0?m:DEFAULT_MARGIN;
   return Math.round(w*h*(1+margin/100)*100)/100;
 }
-
 function resolveBubble(product,categories){
   const w=Number(product&&product.bubbleWrapWidthCm)||0;
   const h=Number(product&&product.bubbleWrapHeightCm)||0;
   const m=(product&&product.bubbleWrapMarginPct===undefined)?DEFAULT_MARGIN:Number(product.bubbleWrapMarginPct);
-  if(w>0&&h>0){
-    return {widthCm:w,heightCm:h,marginPct:m,cm2:calcBubbleCm2(w,h,m),source:'own'};
-  }
+  if(w>0&&h>0)return{widthCm:w,heightCm:h,marginPct:m,cm2:calcBubbleCm2(w,h,m),source:'own'};
   const cat=(categories||[]).find(c=>c.id===product.categoryId);
   if(cat){
-    const cw=Number(cat.bubbleWrapWidthCm)||0;
-    const ch=Number(cat.bubbleWrapHeightCm)||0;
+    const cw=Number(cat.bubbleWrapWidthCm)||0,ch=Number(cat.bubbleWrapHeightCm)||0;
     const cm=cat.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(cat.bubbleWrapMarginPct);
-    if(cw>0&&ch>0){
-      return {widthCm:cw,heightCm:ch,marginPct:cm,cm2:calcBubbleCm2(cw,ch,cm),source:'category'};
-    }
+    if(cw>0&&ch>0)return{widthCm:cw,heightCm:ch,marginPct:cm,cm2:calcBubbleCm2(cw,ch,cm),source:'category'};
   }
-  return {widthCm:0,heightCm:0,marginPct:m,cm2:0,source:'none'};
+  return{widthCm:0,heightCm:0,marginPct:m,cm2:0,source:'none'};
 }
 
 function toCount(v){const n=Number(v);if(!Number.isFinite(n)||n<1)return 1;return Math.round(n)}
+function clickerMult(v){
+  if(v===undefined||v===null||v==='')return 1;
+  const n=Number(v);
+  if(!Number.isFinite(n)||n<0)return 1;
+  return Math.round(n);
+}
+function clickerCountFor(product){
+  if(!product||!String(product.clicker||'').trim())return 0;
+  return toCount(product.clickerCountPerItem===undefined?1:product.clickerCountPerItem);
+}
 
 function usageOf(list,entries,products,categories){
   const u={};list.forEach(w=>u[w.id]=0);
@@ -53,19 +57,13 @@ function usageOf(list,entries,products,categories){
   for(const e of entries||[]){
     const q=Number(e.quantity)||0;if(q<=0)continue;
     const prod=(products||[]).find(p=>p.id===e.productId);
-    if(e.packaging){
-      const w=matchField(e.packaging,list);
-      if(w&&w.unit!=='cm2')u[w.id]=(u[w.id]||0)+q;
-    }
-    if(e.fastening){
-      const w=matchField(e.fastening,list);
-      if(w&&w.unit!=='cm2')u[w.id]=(u[w.id]||0)+q;
-    }
+    if(e.packaging){const w=matchField(e.packaging,list);if(w&&w.unit!=='cm2')u[w.id]=(u[w.id]||0)+q}
+    if(e.fastening){const w=matchField(e.fastening,list);if(w&&w.unit!=='cm2')u[w.id]=(u[w.id]||0)+q}
     if(e.clicker){
       const w=matchField(e.clicker,list);
       if(w&&w.unit!=='cm2'){
         const raw=(e.clickerCount!==undefined&&e.clickerCount!==null)?e.clickerCount:(prod&&prod.clickerCountPerItem);
-        const mult=toCount(raw);
+        const mult=clickerMult(raw);
         u[w.id]=(u[w.id]||0)+q*mult;
       }
     }
@@ -97,7 +95,8 @@ function migrate(db){
     if(p.packaging===undefined){p.packaging='';ch=true}
     if(p.fastening===undefined){p.fastening='';ch=true}
     if(p.clicker===undefined){p.clicker='';ch=true}
-    if(p.clickerCountPerItem===undefined){p.clickerCountPerItem=1;ch=true}
+    if(p.clickerCountPerItem===undefined){p.clickerCountPerItem=String(p.clicker||'').trim()?1:0;ch=true}
+    else if(!String(p.clicker||'').trim()&&Number(p.clickerCountPerItem)>0){p.clickerCountPerItem=0;ch=true}
     if(p.categoryId===undefined){p.categoryId=null;ch=true}
     if(p.bubbleWrapWidthCm===undefined){p.bubbleWrapWidthCm=0;ch=true}
     if(p.bubbleWrapHeightCm===undefined){p.bubbleWrapHeightCm=0;ch=true}
@@ -109,7 +108,8 @@ function migrate(db){
     if('paid' in e){delete e.paid;ch=true}
     if('paidAt' in e){delete e.paidAt;ch=true}
     if(e.clicker===undefined){e.clicker='';ch=true}
-    if(e.clickerCount===undefined){e.clickerCount=1;ch=true}
+    if(e.clickerCount===undefined){e.clickerCount=String(e.clicker||'').trim()?1:0;ch=true}
+    else if(!String(e.clicker||'').trim()&&Number(e.clickerCount)>0){e.clickerCount=0;ch=true}
   }
   if(!Array.isArray(db.deposits)){db.deposits=[];ch=true}
   if(!Array.isArray(db.warehouse)){db.warehouse=[];ch=true}
@@ -213,7 +213,7 @@ app.get('/api/data',auth,(req,res)=>{
     return{
       id:p.id,name:p.name,price:p.price,active:p.active,
       packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',
-      clickerCountPerItem:toCount(p.clickerCountPerItem),
+      clickerCountPerItem:clickerCountFor(p),
       categoryId:p.categoryId||null,
       bubbleWrapWidthCm:Number(p.bubbleWrapWidthCm)||0,
       bubbleWrapHeightCm:Number(p.bubbleWrapHeightCm)||0,
@@ -283,7 +283,7 @@ app.post('/api/products',auth,adminOnly,(req,res)=>{
     const packaging=String(b.packaging||'').trim().slice(0,100);
     const fastening=String(b.fastening||'').trim().slice(0,100);
     const clicker=String(b.clicker||'').trim().slice(0,100);
-    const clickerCountPerItem=toCount(b.clickerCountPerItem===undefined?1:b.clickerCountPerItem);
+    const clickerCountPerItem=clicker?toCount(b.clickerCountPerItem===undefined?1:b.clickerCountPerItem):0;
     const wCm=Number(b.bubbleWrapWidthCm)||0,hCm=Number(b.bubbleWrapHeightCm)||0;
     const mPct=b.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(b.bubbleWrapMarginPct);
     let categoryId=b.categoryId===undefined?null:(b.categoryId||null);
@@ -308,7 +308,10 @@ app.patch('/api/products/:id',auth,adminOnly,(req,res)=>{
     const packaging=b.packaging===undefined?p.packaging:String(b.packaging).trim().slice(0,100);
     const fastening=b.fastening===undefined?p.fastening:String(b.fastening).trim().slice(0,100);
     const clicker=b.clicker===undefined?p.clicker:String(b.clicker).trim().slice(0,100);
-    const clickerCountPerItem=b.clickerCountPerItem===undefined?toCount(p.clickerCountPerItem):toCount(b.clickerCountPerItem);
+    let cc;
+    if(b.clickerCountPerItem===undefined) cc=(p.clickerCountPerItem===undefined?(clicker?1:0):p.clickerCountPerItem);
+    else cc=b.clickerCountPerItem;
+    const clickerCountPerItem=clicker?toCount(cc):0;
     const wCm=b.bubbleWrapWidthCm===undefined?Number(p.bubbleWrapWidthCm)||0:Number(b.bubbleWrapWidthCm);
     const hCm=b.bubbleWrapHeightCm===undefined?Number(p.bubbleWrapHeightCm)||0:Number(b.bubbleWrapHeightCm);
     const mPct=b.bubbleWrapMarginPct===undefined?(p.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(p.bubbleWrapMarginPct)):Number(b.bubbleWrapMarginPct);
@@ -345,12 +348,18 @@ app.post('/api/entries',auth,(req,res)=>{
   const b=req.body||{},date=String(b.date||''),note=String(b.note||'').trim().slice(0,500),items=b.items,createdAt=new Date().toISOString();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))return res.status(400).json({error:'Укажи корректную дату.'});
   if(!Array.isArray(items)||!items.length)return res.status(400).json({error:'Добавь хотя бы одно изделие.'});
+  let ownerId=req.user.id;
+  if(req.user.role==='admin'&&b.userId){
+    const target=db.users.find(u=>u.id===b.userId);
+    if(!target)return res.status(400).json({error:'Пользователь не найден.'});
+    ownerId=target.id;
+  }
   const arr=[];
   for(const it of items){
     const p=db.products.find(x=>x.id===it.productId&&x.active),qty=Number(it.quantity);
     if(!p)return res.status(400).json({error:'Выбрано недействительное изделие.'});
     if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
-    arr.push({id:nid(),userId:req.user.id,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',clickerCount:toCount(p.clickerCountPerItem),quantity:qty,total:Math.round(p.price*qty*100)/100,date,note,createdAt});
+    arr.push({id:nid(),userId:ownerId,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',clickerCount:clickerCountFor(p),quantity:qty,total:Math.round(p.price*qty*100)/100,date,note,createdAt});
   }
   db.entries.push(...arr);saveDb();res.json({entries:arr});
 });
@@ -367,7 +376,7 @@ app.patch('/api/entries/:id',auth,(req,res)=>{
   if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
   e.productId=p.id;e.productName=p.name;e.price=p.price;
   e.packaging=p.packaging||'';e.fastening=p.fastening||'';e.clicker=p.clicker||'';
-  e.clickerCount=toCount(p.clickerCountPerItem);
+  e.clickerCount=clickerCountFor(p);
   e.quantity=qty;e.total=Math.round(p.price*qty*100)/100;
   saveDb();res.json({entry:e});
 });
@@ -381,8 +390,18 @@ app.post('/api/shifts/:createdAt/entries',auth,(req,res)=>{
   if(!p)return res.status(404).json({error:'Изделие не найдено.'});
   const qty=Number(b.quantity);
   if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
-  const entry={id:nid(),userId:ref.userId,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',clickerCount:toCount(p.clickerCountPerItem),quantity:qty,total:Math.round(p.price*qty*100)/100,date:ref.date,note:ref.note||'',createdAt:ref.createdAt};
+  const entry={id:nid(),userId:ref.userId,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',clickerCount:clickerCountFor(p),quantity:qty,total:Math.round(p.price*qty*100)/100,date:ref.date,note:ref.note||'',createdAt:ref.createdAt};
   db.entries.push(entry);saveDb();res.json({entry:entry});
+});
+
+app.patch('/api/shifts/:createdAt/worker',auth,adminOnly,(req,res)=>{
+  const userId=String(req.body&&req.body.userId||'');
+  const target=db.users.find(u=>u.id===userId);
+  if(!target)return res.status(400).json({error:'Пользователь не найден.'});
+  let count=0;
+  for(const e of db.entries){if(e.createdAt===req.params.createdAt){e.userId=target.id;count++}}
+  if(!count)return res.status(404).json({error:'Смена не найдена.'});
+  saveDb();res.json({ok:true,userId:target.id,updated:count});
 });
 
 app.delete('/api/entries/:id',auth,(req,res)=>{
