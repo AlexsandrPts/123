@@ -26,7 +26,6 @@ function calcBubbleCm2(widthCm,heightCm,marginPct){
   return Math.round(w*h*(1+margin/100)*100)/100;
 }
 
-/* Пупырка игрушки: сначала своя, потом категория */
 function resolveBubble(product,categories){
   const w=Number(product&&product.bubbleWrapWidthCm)||0;
   const h=Number(product&&product.bubbleWrapHeightCm)||0;
@@ -46,20 +45,31 @@ function resolveBubble(product,categories){
   return {widthCm:0,heightCm:0,marginPct:m,cm2:0,source:'none'};
 }
 
+function toCount(v){const n=Number(v);if(!Number.isFinite(n)||n<1)return 1;return Math.round(n)}
+
 function usageOf(list,entries,products,categories){
   const u={};list.forEach(w=>u[w.id]=0);
   const film=list.find(w=>w.unit==='cm2');
   for(const e of entries||[]){
     const q=Number(e.quantity)||0;if(q<=0)continue;
-    const ids=new Set();
-    for(const f of [e.packaging,e.fastening,e.clicker]){
-      if(!f)continue;
-      const w=matchField(f,list);
-      if(w&&w.unit!=='cm2')ids.add(w.id);
+    const prod=(products||[]).find(p=>p.id===e.productId);
+    if(e.packaging){
+      const w=matchField(e.packaging,list);
+      if(w&&w.unit!=='cm2')u[w.id]=(u[w.id]||0)+q;
     }
-    for(const id of ids)u[id]=(u[id]||0)+q;
+    if(e.fastening){
+      const w=matchField(e.fastening,list);
+      if(w&&w.unit!=='cm2')u[w.id]=(u[w.id]||0)+q;
+    }
+    if(e.clicker){
+      const w=matchField(e.clicker,list);
+      if(w&&w.unit!=='cm2'){
+        const raw=(e.clickerCount!==undefined&&e.clickerCount!==null)?e.clickerCount:(prod&&prod.clickerCountPerItem);
+        const mult=toCount(raw);
+        u[w.id]=(u[w.id]||0)+q*mult;
+      }
+    }
     if(film){
-      const prod=(products||[]).find(p=>p.id===e.productId);
       const b=resolveBubble(prod||{},categories);
       if(b.cm2>0)u[film.id]=(u[film.id]||0)+q*b.cm2;
     }
@@ -87,6 +97,7 @@ function migrate(db){
     if(p.packaging===undefined){p.packaging='';ch=true}
     if(p.fastening===undefined){p.fastening='';ch=true}
     if(p.clicker===undefined){p.clicker='';ch=true}
+    if(p.clickerCountPerItem===undefined){p.clickerCountPerItem=1;ch=true}
     if(p.categoryId===undefined){p.categoryId=null;ch=true}
     if(p.bubbleWrapWidthCm===undefined){p.bubbleWrapWidthCm=0;ch=true}
     if(p.bubbleWrapHeightCm===undefined){p.bubbleWrapHeightCm=0;ch=true}
@@ -98,6 +109,7 @@ function migrate(db){
     if('paid' in e){delete e.paid;ch=true}
     if('paidAt' in e){delete e.paidAt;ch=true}
     if(e.clicker===undefined){e.clicker='';ch=true}
+    if(e.clickerCount===undefined){e.clickerCount=1;ch=true}
   }
   if(!Array.isArray(db.deposits)){db.deposits=[];ch=true}
   if(!Array.isArray(db.warehouse)){db.warehouse=[];ch=true}
@@ -201,6 +213,7 @@ app.get('/api/data',auth,(req,res)=>{
     return{
       id:p.id,name:p.name,price:p.price,active:p.active,
       packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',
+      clickerCountPerItem:toCount(p.clickerCountPerItem),
       categoryId:p.categoryId||null,
       bubbleWrapWidthCm:Number(p.bubbleWrapWidthCm)||0,
       bubbleWrapHeightCm:Number(p.bubbleWrapHeightCm)||0,
@@ -220,7 +233,6 @@ app.get('/api/data',auth,(req,res)=>{
   res.json({users:db.users.map(safeUser),products,categories,entries,deposits,warehouse,branding:db.branding||{banner:null,avatar:null},currentUser:safeUser(req.user)});
 });
 
-/* ===== КАТЕГОРИИ ===== */
 app.post('/api/categories',auth,adminOnly,(req,res)=>{
   try{
     const b=req.body||{};
@@ -264,7 +276,6 @@ app.delete('/api/categories/:id',auth,adminOnly,(req,res)=>{
   saveDb();res.json({ok:true});
 });
 
-/* ===== ТОВАРЫ ===== */
 app.post('/api/products',auth,adminOnly,(req,res)=>{
   try{
     const b=req.body||{};
@@ -272,6 +283,7 @@ app.post('/api/products',auth,adminOnly,(req,res)=>{
     const packaging=String(b.packaging||'').trim().slice(0,100);
     const fastening=String(b.fastening||'').trim().slice(0,100);
     const clicker=String(b.clicker||'').trim().slice(0,100);
+    const clickerCountPerItem=toCount(b.clickerCountPerItem===undefined?1:b.clickerCountPerItem);
     const wCm=Number(b.bubbleWrapWidthCm)||0,hCm=Number(b.bubbleWrapHeightCm)||0;
     const mPct=b.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(b.bubbleWrapMarginPct);
     let categoryId=b.categoryId===undefined?null:(b.categoryId||null);
@@ -281,7 +293,7 @@ app.post('/api/products',auth,adminOnly,(req,res)=>{
     if(!Number.isFinite(mPct)||mPct<0||mPct>500)return res.status(400).json({error:'Запас пупырки должен быть от 0 до 500%.'});
     let inp=[];if(Array.isArray(b.photos))inp=b.photos;else if(b.photo)inp=[b.photo];
     const p=processPhotos(inp,b.coverIndex,b.coverPhoto);if(p.error)return res.status(400).json({error:p.error});
-    const prod={id:nid(),name,price:Math.round(price*100)/100,packaging,fastening,clicker,categoryId,bubbleWrapWidthCm:Math.round(wCm*100)/100,bubbleWrapHeightCm:Math.round(hCm*100)/100,bubbleWrapMarginPct:Math.round(mPct*100)/100,bubbleWrapCm2:0,photos:p.photos,photo:p.photo,active:true};
+    const prod={id:nid(),name,price:Math.round(price*100)/100,packaging,fastening,clicker,clickerCountPerItem,categoryId,bubbleWrapWidthCm:Math.round(wCm*100)/100,bubbleWrapHeightCm:Math.round(hCm*100)/100,bubbleWrapMarginPct:Math.round(mPct*100)/100,bubbleWrapCm2:0,photos:p.photos,photo:p.photo,active:true};
     prod.bubbleWrapCm2=resolveBubble(prod,db.categories).cm2;
     db.products.push(prod);saveDb();res.json({product:prod});
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
@@ -296,6 +308,7 @@ app.patch('/api/products/:id',auth,adminOnly,(req,res)=>{
     const packaging=b.packaging===undefined?p.packaging:String(b.packaging).trim().slice(0,100);
     const fastening=b.fastening===undefined?p.fastening:String(b.fastening).trim().slice(0,100);
     const clicker=b.clicker===undefined?p.clicker:String(b.clicker).trim().slice(0,100);
+    const clickerCountPerItem=b.clickerCountPerItem===undefined?toCount(p.clickerCountPerItem):toCount(b.clickerCountPerItem);
     const wCm=b.bubbleWrapWidthCm===undefined?Number(p.bubbleWrapWidthCm)||0:Number(b.bubbleWrapWidthCm);
     const hCm=b.bubbleWrapHeightCm===undefined?Number(p.bubbleWrapHeightCm)||0:Number(b.bubbleWrapHeightCm);
     const mPct=b.bubbleWrapMarginPct===undefined?(p.bubbleWrapMarginPct===undefined?DEFAULT_MARGIN:Number(p.bubbleWrapMarginPct)):Number(b.bubbleWrapMarginPct);
@@ -315,7 +328,7 @@ app.patch('/api/products/:id',auth,adminOnly,(req,res)=>{
       if(fin.length){const ci=Number(b.coverIndex);if(b.coverIndex!==undefined&&b.coverIndex!==null&&Number.isInteger(ci)&&ci>=0&&ci<fin.length)cover=fin[ci];else if(typeof b.coverPhoto==='string'&&fin.includes(b.coverPhoto))cover=b.coverPhoto}
     }
     if(changed){const set=new Set(fin);old.forEach(o=>{if(!set.has(o))delPhoto(o)})}
-    Object.assign(p,{name,price:Math.round(price*100)/100,packaging,fastening,clicker,categoryId,bubbleWrapWidthCm:Math.round(wCm*100)/100,bubbleWrapHeightCm:Math.round(hCm*100)/100,bubbleWrapMarginPct:Math.round(mPct*100)/100,active,photos:fin,photo:cover});
+    Object.assign(p,{name,price:Math.round(price*100)/100,packaging,fastening,clicker,clickerCountPerItem,categoryId,bubbleWrapWidthCm:Math.round(wCm*100)/100,bubbleWrapHeightCm:Math.round(hCm*100)/100,bubbleWrapMarginPct:Math.round(mPct*100)/100,active,photos:fin,photo:cover});
     p.bubbleWrapCm2=resolveBubble(p,db.categories).cm2;
     saveDb();res.json({product:p});
   }catch(e){res.status(500).json({error:'Ошибка сервера: '+e.message})}
@@ -337,7 +350,7 @@ app.post('/api/entries',auth,(req,res)=>{
     const p=db.products.find(x=>x.id===it.productId&&x.active),qty=Number(it.quantity);
     if(!p)return res.status(400).json({error:'Выбрано недействительное изделие.'});
     if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
-    arr.push({id:nid(),userId:req.user.id,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',quantity:qty,total:Math.round(p.price*qty*100)/100,date,note,createdAt});
+    arr.push({id:nid(),userId:req.user.id,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',clickerCount:toCount(p.clickerCountPerItem),quantity:qty,total:Math.round(p.price*qty*100)/100,date,note,createdAt});
   }
   db.entries.push(...arr);saveDb();res.json({entries:arr});
 });
@@ -354,6 +367,7 @@ app.patch('/api/entries/:id',auth,(req,res)=>{
   if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
   e.productId=p.id;e.productName=p.name;e.price=p.price;
   e.packaging=p.packaging||'';e.fastening=p.fastening||'';e.clicker=p.clicker||'';
+  e.clickerCount=toCount(p.clickerCountPerItem);
   e.quantity=qty;e.total=Math.round(p.price*qty*100)/100;
   saveDb();res.json({entry:e});
 });
@@ -367,7 +381,7 @@ app.post('/api/shifts/:createdAt/entries',auth,(req,res)=>{
   if(!p)return res.status(404).json({error:'Изделие не найдено.'});
   const qty=Number(b.quantity);
   if(!Number.isInteger(qty)||qty<1||qty>100000)return res.status(400).json({error:'Количество от 1 до 100000.'});
-  const entry={id:nid(),userId:ref.userId,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',quantity:qty,total:Math.round(p.price*qty*100)/100,date:ref.date,note:ref.note||'',createdAt:ref.createdAt};
+  const entry={id:nid(),userId:ref.userId,productId:p.id,productName:p.name,price:p.price,packaging:p.packaging||'',fastening:p.fastening||'',clicker:p.clicker||'',clickerCount:toCount(p.clickerCountPerItem),quantity:qty,total:Math.round(p.price*qty*100)/100,date:ref.date,note:ref.note||'',createdAt:ref.createdAt};
   db.entries.push(entry);saveDb();res.json({entry:entry});
 });
 
@@ -470,10 +484,10 @@ app.post('/api/admin/worker-pin',auth,adminOnly,(req,res)=>{
 });
 
 app.get('/api/export.csv',auth,(req,res)=>{
-  const rows=[['Дата','Работник','Изделие','Упаковка','Крепление','Кликер','Количество','Цена','Сумма','Комментарий']];
+  const rows=[['Дата','Работник','Изделие','Упаковка','Крепление','Кликер','Свитчей на шт.','Количество','Цена','Сумма','Комментарий']];
   for(const e of db.entries.slice().sort((a,b)=>a.date.localeCompare(b.date))){
     const u=db.users.find(x=>x.id===e.userId);
-    rows.push([e.date,u?u.name:'Удалённый пользователь',e.productName,e.packaging||'',e.fastening||'',e.clicker||'',e.quantity,e.price,e.total,e.note||'']);
+    rows.push([e.date,u?u.name:'Удалённый пользователь',e.productName,e.packaging||'',e.fastening||'',e.clicker||'',e.clickerCount!=null?e.clickerCount:'',e.quantity,e.price,e.total,e.note||'']);
   }
   const csv='\uFEFF'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
   res.setHeader('Content-Type','text/csv; charset=utf-8');
