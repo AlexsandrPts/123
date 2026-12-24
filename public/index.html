@@ -29,6 +29,7 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
 .fp-list{max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.fp-current-note{font-size:12px;color:#b45309;background:rgba(245,158,11,.1);border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;margin-bottom:10px}
 .bubble-preview{font-size:12px;color:var(--muted);margin-top:6px}
 .se-shift{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--stat-bg)}.se-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.se-item{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}.se-item select{flex:2;min-width:120px}.se-item input{flex:1;min-width:70px;max-width:110px}.se-add{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}.se-add select{flex:2;min-width:120px}.se-add input{flex:1;min-width:70px;max-width:110px}
+.check-line{display:flex;align-items:center;gap:10px;margin:6px 0;font-weight:500;color:var(--text)}.check-line input{width:18px;min-height:18px;height:18px;padding:0;margin:0}
 @media(max-width:700px){main{margin:14px auto}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.statgrid.sg4{grid-template-columns:1fr 1fr}.card{padding:16px}header{padding:15px 16px}header h1{font-size:18px}.productgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.warehouse-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.modal{padding:10px}.shift-header{flex-direction:column;gap:10px}.tabs-nav{gap:4px;padding-bottom:8px}.tab-btn{padding:6px 12px;font-size:14px}.picker-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.photo-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}.shop-hero{margin:-14px -16px 16px}.banner{height:130px}.avatar{width:54px;height:54px;font-size:18px;margin-top:-32px}.shop-title h1{font-size:17px}}
 </style>
 </head>
@@ -84,6 +85,10 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
         <h2>Добавить смену</h2>
         <div id="entryItemsContainer"></div>
         <button class="secondary small" style="margin-bottom:20px;" onclick="addEntryRow()">+ Добавить еще изделие</button>
+        <div class="field hidden" id="entryOwnerField">
+          <label for="entryOwnerSelect">Смена за:</label>
+          <select id="entryOwnerSelect"></select>
+        </div>
         <div class="field"><label for="date">Дата смены</label><input id="date" type="date" onchange="recalc();saveDraft()"></div>
         <div class="live-salary-box">
           <div class="live-salary-row"><span>В текущей форме (черновик):</span><b id="liveFormSummary">0 шт. — 0 ₽</b></div>
@@ -209,6 +214,11 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       <p class="muted" style="margin-top:-8px;">Открой любую смену, чтобы поправить игрушку или количество, удалить позицию или добавить новую.</p>
       <button class="secondary" onclick="openShiftEditor()">Открыть редактор смен</button>
     </section>
+    <section id="catalogGroupBox" class="card hidden">
+      <h2>Каталог</h2>
+      <label class="check-line"><input type="checkbox" id="toggleGroupCategories" onchange="toggleGroupCategories()"> Группировать каталог по категориям</label>
+      <p class="muted" style="font-size:12px;margin-top:8px;">Настройка действует только на этом устройстве. Если выключено — каталог показывается одним списком.</p>
+    </section>
     <section id="brandingBox" class="card hidden">
       <h2>Баннер и аватарка магазина</h2>
       <div class="grid">
@@ -259,10 +269,10 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       <div id="hintClicker" class="muted" style="font-size:11px;margin-top:4px;"></div>
     </div>
 
-    <div class="field">
+    <div class="field hidden" id="clickerCountField">
       <label for="editClickerCount">Свитчей на 1 шт.</label>
       <input id="editClickerCount" type="number" min="1" step="1" value="1" placeholder="1">
-      <div class="muted" style="font-size:11px;margin-top:4px;">Сколько свитчей уходит на одну игрушку (например, 1 или 4). Склад будет умножать расход кликеров на это число.</div>
+      <div class="muted" style="font-size:11px;margin-top:4px;">Сколько свитчей уходит на одну игрушку (например, 1 или 4).</div>
     </div>
 
     <div class="field" style="border-top:1px dashed var(--border);padding-top:12px;margin-top:14px;">
@@ -432,8 +442,11 @@ function sortProductsList(list){
   else if(mode==='price_desc') arr.sort(function(a,b){return (Number(b.price)||0)-(Number(a.price)||0)||String(a.name||'').localeCompare(String(b.name||''),'ru')});
   return arr;
 }
+function groupCategoriesEnabled(){return localStorage.getItem('groupCategories')==='1'}
+function syncGroupCheckbox(){var cb=$('toggleGroupCategories');if(cb) cb.checked=groupCategoriesEnabled()}
+function toggleGroupCategories(){var cb=$('toggleGroupCategories');localStorage.setItem('groupCategories',cb&&cb.checked?'1':'0');renderProducts()}
 
-(function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t)})();
+(function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t);syncGroupCheckbox()})();
 function setThemeBtn(t){var b=$('themeBtn');if(b)b.textContent=t==='dark'?'☀️ Светлая':'🌙 Тёмная'}
 function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);setThemeBtn(n)}
 
@@ -455,13 +468,24 @@ async function showApp(){
   $('brandingBox').classList.toggle('hidden',!adm);
   $('workerPinBox').classList.toggle('hidden',!adm);
   $('shiftEditorBox').classList.toggle('hidden',!adm);
+  $('catalogGroupBox').classList.toggle('hidden',!adm);
+  $('entryOwnerField').classList.toggle('hidden',!adm);
+  syncGroupCheckbox();
   $('date').value=new Date().toLocaleDateString('en-CA');
   if($('depositDate'))$('depositDate').value=new Date().toLocaleDateString('en-CA');
   $('entryItemsContainer').innerHTML='';$('note').value='';addEntryRow('','',true);
   switchTab('main');await refresh();
+  fillEntryOwnerSelect();
   var raw=localStorage.getItem('toyDraft_'+currentUser.id);
   if(raw){try{var d=JSON.parse(raw);$('entryItemsContainer').innerHTML='';if(d.date)$('date').value=d.date;if(d.note)$('note').value=d.note;if(Array.isArray(d.items)&&d.items.length)d.items.forEach(function(it){addEntryRow(it.productId,it.qty,true)});else addEntryRow('','',true)}catch(e){addEntryRow('','',true)}}
   recalc();
+}
+
+function fillEntryOwnerSelect(){
+  var sel=$('entryOwnerSelect');if(!sel)return;
+  if(!appData||currentUser.role!=='admin')return;
+  var cur=sel.value||currentUser.id;
+  sel.innerHTML=(appData.users||[]).map(function(u){return '<option value="'+u.id+'"'+(u.id===cur?' selected':'')+'>'+esc(u.name)+(u.role==='admin'?' (админ)':'')+'</option>'}).join('');
 }
 
 function updateSuggestions(){
@@ -521,6 +545,7 @@ async function refresh(){
   appData=await api('/api/data');
   var users=appData.users||[],products=appData.products||[],entries=appData.entries||[];
   updateSuggestions();renderBranding();
+  fillEntryOwnerSelect();
   var qty=entries.reduce(function(s,e){return s+e.quantity},0),total=entries.reduce(function(s,e){return s+e.total},0);
   $('allQty').textContent=qty.toLocaleString('ru-RU');$('allMoney').textContent=money(total);$('allEntries').textContent=entries.length;
 
@@ -542,7 +567,7 @@ async function refresh(){
     var f=s.items[0],other=s.items.length-1;
     var sum=esc(f.productName)+' ('+f.quantity+' шт.)'+(other>0?' и еще '+other+' вид(ов)':'');
     var did='d_'+String(s.createdAt).replace(/[^a-zA-Z0-9]/g,'');
-    var list=s.items.map(function(i){var mt=[];if(i.packaging)mt.push('📦 '+esc(i.packaging));if(i.fastening)mt.push('🔗 '+esc(i.fastening));if(i.clicker)mt.push('🎛 '+esc(i.clicker)+(Number(i.clickerCount)>1?' ×'+i.clickerCount:''));return '<div class="shift-item"><span>'+esc(i.productName)+' <span class="muted" style="font-size:12px;">('+i.quantity+' шт. × '+money(i.price)+')</span>'+(mt.length?'<div class="entrymeta">'+mt.join(' · ')+'</div>':'')+'</span><b>'+money(i.total)+'</b></div>'}).join('');
+    var list=s.items.map(function(i){var mt=[];if(i.packaging)mt.push('📦 '+esc(i.packaging));if(i.fastening)mt.push('🔗 '+esc(i.fastening));if(i.clicker){var cc=toCount(i.clickerCount);mt.push('🎛 '+esc(i.clicker)+(cc>1?' ×'+cc:''));}return '<div class="shift-item"><span>'+esc(i.productName)+' <span class="muted" style="font-size:12px;">('+i.quantity+' шт. × '+money(i.price)+')</span>'+(mt.length?'<div class="entrymeta">'+mt.join(' · ')+'</div>':'')+'</span><b>'+money(i.total)+'</b></div>'}).join('');
     return '<div class="shift-card '+(paid?'paid':'unpaid')+'"><div class="shift-header"><div><div style="font-size:16px;font-weight:700;">'+esc(s.date)+' <span style="font-weight:400;font-size:14px;color:var(--muted);">— '+esc(u?u.name:'—')+'</span></div>'+(s.note?'<div class="entrymeta" style="color:#315bd6;font-style:italic;margin-top:6px;">💬 '+esc(s.note)+'</div>':'')+'</div><div style="text-align:right;"><span class="shift-badge '+(paid?'paid':'unpaid')+'">'+(paid?'✅ Выплачено':'⏳ Ожидает')+'</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">Выплата за смену</div><div class="shift-total">'+money(s.totalMoney)+'</div></div></div><div class="shift-summary"><span style="font-size:14px;">📦 '+sum+'</span>'+(other>0?'<button class="secondary small" onclick="toggleShiftDetails(\''+did+'\',this)">Показать все ('+s.items.length+')</button>':'')+'</div><div id="'+did+'" class="shift-details hidden">'+list+'</div><div class="shift-footer"><span class="muted">Всего изделий: <b>'+s.totalQty+' шт.</b></span>'+(cd?'<button class="danger small" onclick="deleteShift(\''+s.createdAt+'\')">Удалить смену</button>':'')+'</div></div>';
   }).join('');
   $('emptyHistory').classList.toggle('hidden',entries.length>0);
@@ -674,10 +699,16 @@ function renderFieldPicker(){
     return '<button type="button" class="fp-item '+cls+' '+(isCur?'current':'')+'" onclick="fpPick(\''+esc(w.name).replace(/'/g,"\\'")+'\')"><span class="nm">'+esc(w.name)+'</span><span class="mt '+mcls+'">'+esc(mt)+'</span></button>';
   }).join('');
 }
-function fpPick(v){var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();closeFieldPicker()}
-function fpApplyNew(){var v=$('fpNew').value.trim();if(!v)return;var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();closeFieldPicker()}
-function fpClear(){var t=$( $('fpTarget').value );if(t)t.value='';updateHints();closeFieldPicker()}
+function fpPick(v){var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();toggleClickerCountField();closeFieldPicker()}
+function fpApplyNew(){var v=$('fpNew').value.trim();if(!v)return;var t=$( $('fpTarget').value );if(t)t.value=v;updateHints();toggleClickerCountField();closeFieldPicker()}
+function fpClear(){var t=$( $('fpTarget').value );if(t)t.value='';updateHints();toggleClickerCountField();closeFieldPicker()}
 function closeFieldPicker(){$('fieldPickerModal').classList.add('hidden')}
+
+function toggleClickerCountField(){
+  var has=( $('editClicker') && $('editClicker').value || '' ).trim()!=='';
+  $('clickerCountField').classList.toggle('hidden',!has);
+  if(has && (!$('editClickerCount').value || Number($('editClickerCount').value)<1)) $('editClickerCount').value=1;
+}
 
 function getSelectedCategory(){
   var id=$('editCategory')?$('editCategory').value:'';
@@ -822,7 +853,9 @@ async function addEntry(){
   $('entryMessage').textContent='';var items=[];
   document.querySelectorAll('.entry-row').forEach(function(r){var pid=r.querySelector('.entry-product-id').value,q=r.querySelector('.entry-qty').value,sv=r.querySelector('.entry-search').value;if(sv&&!pid)return;if(pid&&q)items.push({productId:pid,quantity:q})});
   if(!items.length){$('entryMessage').className='error';$('entryMessage').textContent='Выбери хотя бы одну игрушку и укажи количество.';return}
-  try{await api('/api/entries',{method:'POST',body:JSON.stringify({items:items,date:$('date').value,note:$('note').value})});
+  var body={items:items,date:$('date').value,note:$('note').value};
+  if(currentUser.role==='admin'&&$('entryOwnerSelect')&&$('entryOwnerSelect').value) body.userId=$('entryOwnerSelect').value;
+  try{await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     localStorage.removeItem('toyDraft_'+currentUser.id);
     $('entryItemsContainer').innerHTML='';$('note').value='';addEntryRow('','',true);
     $('entryMessage').className='success';$('entryMessage').textContent='Смена сохранена.';
@@ -859,15 +892,19 @@ function renderProducts(){
   var act=sortProductsList(ps.filter(function(p){return p.active}));
   var inact=sortProductsList(ps.filter(function(p){return !p.active}));
   var html='';
-  cats.forEach(function(c){
-    var items=act.filter(function(p){return p.categoryId===c.id});
-    if(!items.length) return;
-    var info=Number(c.bubbleWrapCm2)>0?' · 🫧 '+fmtQty(c.bubbleWrapCm2,'cm2')+'/шт.':'';
-    html+='<div class="cat-group"><h3>'+esc(c.name)+' <span class="muted" style="font-weight:400;font-size:12px;">('+items.length+info+')</span></h3><div class="productgrid">'+items.map(productCard).join('')+'</div></div>';
-  });
-  var uncat=act.filter(function(p){return !p.categoryId});
-  if(uncat.length){
-    html+='<div class="cat-group"><h3>Без категории <span class="muted" style="font-weight:400;font-size:12px;">('+uncat.length+')</span></h3><div class="productgrid">'+uncat.map(productCard).join('')+'</div></div>';
+  if(groupCategoriesEnabled()){
+    cats.forEach(function(c){
+      var items=act.filter(function(p){return p.categoryId===c.id});
+      if(!items.length) return;
+      var info=Number(c.bubbleWrapCm2)>0?' · 🫧 '+fmtQty(c.bubbleWrapCm2,'cm2')+'/шт.':'';
+      html+='<div class="cat-group"><h3>'+esc(c.name)+' <span class="muted" style="font-weight:400;font-size:12px;">('+items.length+info+')</span></h3><div class="productgrid">'+items.map(productCard).join('')+'</div></div>';
+    });
+    var uncat=act.filter(function(p){return !p.categoryId});
+    if(uncat.length){
+      html+='<div class="cat-group"><h3>Без категории <span class="muted" style="font-weight:400;font-size:12px;">('+uncat.length+')</span></h3><div class="productgrid">'+uncat.map(productCard).join('')+'</div></div>';
+    }
+  } else {
+    html=act.length?'<div class="productgrid">'+act.map(productCard).join('')+'</div>':'';
   }
   $('activeProducts').innerHTML=html||'<p class="muted">Активных изделий пока нет. Нажми «+ Добавить изделие».</p>';
   $('inactiveWrap').classList.toggle('hidden',!inact.length);
@@ -915,13 +952,13 @@ function openProductModal(id){
   fillCategoryOptions(p&&p.categoryId?p.categoryId:'');
   $('editName').value=p?p.name:'';$('editPrice').value=p?p.price:'';
   $('editPackaging').value=p?(p.packaging||''):'';$('editFastening').value=p?(p.fastening||''):'';$('editClicker').value=p?(p.clicker||''):'';
-  $('editClickerCount').value=p?toCount(p.clickerCountPerItem):1;
+  $('editClickerCount').value=p?(p.clicker?toCount(p.clickerCountPerItem):1):1;
   $('editBwW').value=p&&Number(p.bubbleWrapWidthCm)>0?p.bubbleWrapWidthCm:'';
   $('editBwH').value=p&&Number(p.bubbleWrapHeightCm)>0?p.bubbleWrapHeightCm:'';
   $('editBwM').value=(p&&p.bubbleWrapWidthCm>0&&p.bubbleWrapHeightCm>0&&p.bubbleWrapMarginPct!==undefined&&p.bubbleWrapMarginPct!==null)?p.bubbleWrapMarginPct:'';
   editPhotos=p?photosOf(p).map(function(u){return {url:u}}):[];
   editCoverIndex=p?Math.max(0,photosOf(p).indexOf(cover(p))):-1;if(!editPhotos.length)editCoverIndex=-1;
-  renderPhotos();updateHints();updateBubblePreview();
+  renderPhotos();updateHints();updateBubblePreview();toggleClickerCountField();
   $('productModalMessage').textContent='';$('photoInput').value='';$('productModal').classList.remove('hidden');
   setTimeout(function(){$('editName').focus()},50);
 }
@@ -929,8 +966,9 @@ function closeProductModal(){$('productModal').classList.add('hidden');editPhoto
 
 async function saveProduct(){
   var id=$('editProductId').value,msg=$('productModalMessage');msg.className='';msg.textContent='';
+  var hasClicker=( $('editClicker').value || '' ).trim()!=='';
   var body={name:$('editName').value,price:$('editPrice').value,packaging:$('editPackaging').value,fastening:$('editFastening').value,clicker:$('editClicker').value,
-    clickerCountPerItem:$('editClickerCount').value||1,
+    clickerCountPerItem:hasClicker?($('editClickerCount').value||1):0,
     categoryId:$('editCategory').value||null,
     bubbleWrapWidthCm:$('editBwW').value||0,bubbleWrapHeightCm:$('editBwH').value||0,
     bubbleWrapMarginPct:$('editBwM').value===''?DEFAULT_MARGIN:Number($('editBwM').value),
@@ -967,6 +1005,9 @@ async function setWorkerPin(){try{await api('/api/admin/worker-pin',{method:'POS
 
 function exportCsv(){location.href='/api/export.csv'}
 
+function userOptionsHtml(selectedId){
+  return ((appData&&appData.users)||[]).map(function(u){return '<option value="'+u.id+'"'+(u.id===selectedId?' selected':'')+'>'+esc(u.name)+(u.role==='admin'?' (админ)':'')+'</option>'}).join('');
+}
 function productOptionsHtml(selectedId){
   var ps=(appData&&appData.products)||[];
   var list=ps.slice().sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
@@ -1006,6 +1047,7 @@ function renderShiftEditor(){
     var cAt=s.createdAt.replace(/'/g,"\\'");
     return '<div class="se-shift">'+
       '<div class="se-head"><div><strong>'+esc(s.date)+'</strong> <span class="muted">— '+esc(u?u.name:'—')+'</span>'+(s.note?'<div class="entrymeta">💬 '+esc(s.note)+'</div>':'')+'</div><div style="text-align:right;"><div class="muted" style="font-size:12px;">Сумма смены</div><strong>'+money(s.total)+'</strong></div></div>'+
+      '<div class="se-item" style="margin-bottom:8px;"><label style="margin:0;font-size:12px;flex:0 0 auto;">Работник:</label><select class="se-worker" onchange="seSetShiftWorker(this,\''+cAt+'\')">'+userOptionsHtml(s.userId)+'</select></div>'+
       '<div>'+itemsHtml+'</div>'+
       '<div class="se-add">'+
         '<select class="se-new-prod">'+productOptionsHtml('')+'</select>'+
@@ -1015,6 +1057,10 @@ function renderShiftEditor(){
       '</div>'+
     '</div>';
   }).join('');
+}
+async function seSetShiftWorker(sel,createdAt){
+  try{ await api('/api/shifts/'+encodeURIComponent(createdAt)+'/worker',{method:'PATCH',body:JSON.stringify({userId:sel.value})}); await refresh(); renderShiftEditor(); }
+  catch(e){ openAlert('Ошибка', e.message); }
 }
 async function seSaveItem(id){
   var sel=$('se-prod-'+id), qty=$('se-qty-'+id);
@@ -1070,6 +1116,7 @@ document.addEventListener('keydown',function(e){
 });
 
 toggleRollHelperAdd();
+syncGroupCheckbox();
 (async function(){try{var r=await api('/api/me');currentUser=r.user;await showApp()}catch(e){}})();
 </script>
 </body>
