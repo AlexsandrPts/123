@@ -110,13 +110,15 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       <div class="row" style="margin-bottom:14px;justify-content:space-between;">
         <h2 style="margin:0">Каталог изделий</h2>
         <div class="row" style="gap:8px;">
-          <select id="catalogSort" onchange="renderProducts();renderPickerList();" style="width:auto;min-height:38px;padding:6px 10px;font-size:13px;">
-            <option value="default">Сортировка: по умолчанию</option>
-            <option value="name_asc">Название: А → Я</option>
-            <option value="name_desc">Название: Я → А</option>
-            <option value="price_asc">Цена: сначала дешёвые</option>
-            <option value="price_desc">Цена: сначала дорогие</option>
-          </select>
+          <div id="catalogSortWrap" class="hidden">
+            <select id="catalogSort" onchange="renderProducts();renderPickerList();" style="width:auto;min-height:38px;padding:6px 10px;font-size:13px;">
+              <option value="default">Сортировка: по умолчанию</option>
+              <option value="name_asc">Название: А → Я</option>
+              <option value="name_desc">Название: Я → А</option>
+              <option value="price_asc">Цена: сначала дешёвые</option>
+              <option value="price_desc">Цена: сначала дорогие</option>
+            </select>
+          </div>
           <button class="secondary" onclick="openCategories()">Категории</button>
           <button onclick="openProductModal(null)">+ Добавить изделие</button>
         </div>
@@ -214,10 +216,11 @@ main{max-width:1100px;margin:24px auto;padding:0 16px 60px}
       <p class="muted" style="margin-top:-8px;">Открой любую смену, чтобы поправить игрушку или количество, удалить позицию или добавить новую.</p>
       <button class="secondary" onclick="openShiftEditor()">Открыть редактор смен</button>
     </section>
-    <section id="catalogGroupBox" class="card hidden">
+    <section id="catalogSettingsBox" class="card hidden">
       <h2>Каталог</h2>
+      <label class="check-line"><input type="checkbox" id="toggleCatalogSort" onchange="toggleCatalogSort()"> Показывать сортировку в каталоге</label>
       <label class="check-line"><input type="checkbox" id="toggleGroupCategories" onchange="toggleGroupCategories()"> Группировать каталог по категориям</label>
-      <p class="muted" style="font-size:12px;margin-top:8px;">Настройка действует только на этом устройстве. Если выключено — каталог показывается одним списком.</p>
+      <p class="muted" style="font-size:12px;margin-top:8px;">Настройки действуют только на этом устройстве. Если выключено — каталог одним списком в порядке по умолчанию.</p>
     </section>
     <section id="brandingBox" class="card hidden">
       <h2>Баннер и аватарка магазина</h2>
@@ -434,7 +437,19 @@ function fmtQty(q,unit){q=Number(q)||0;if(unit==='cm2'){var r=Math.round(q);retu
 function unitLabel(unit){return unit==='cm2'?'см²':'шт.'}
 function pluralToys(n){n=Math.abs(Math.floor(n))%100;var n1=n%10;if(n>10&&n<20)return 'игрушек';if(n1>1&&n1<5)return 'игрушки';if(n1===1)return 'игрушка';return 'игрушек'}
 
+/* Настройки каталога (только это устройство) */
+function sortEnabled(){return localStorage.getItem('catalogSortEnabled')==='1'}
+function groupEnabled(){return localStorage.getItem('groupCategories')==='1'}
+function syncCatalogSettings(){
+  var cbS=$('toggleCatalogSort'); if(cbS) cbS.checked=sortEnabled();
+  var cbG=$('toggleGroupCategories'); if(cbG) cbG.checked=groupEnabled();
+  var wrap=$('catalogSortWrap'); if(wrap) wrap.classList.toggle('hidden',!sortEnabled());
+}
+function toggleCatalogSort(){var cb=$('toggleCatalogSort');localStorage.setItem('catalogSortEnabled',cb&&cb.checked?'1':'0');syncCatalogSettings();renderProducts();renderPickerList();}
+function toggleGroupCategories(){var cb=$('toggleGroupCategories');localStorage.setItem('groupCategories',cb&&cb.checked?'1':'0');syncCatalogSettings();renderProducts();}
+
 function sortProductsList(list){
+  if(!sortEnabled()) return list.slice();
   var el=$('catalogSort');var mode=el?el.value:'default';var arr=list.slice();
   if(mode==='name_asc') arr.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru')});
   else if(mode==='name_desc') arr.sort(function(a,b){return String(b.name||'').localeCompare(String(a.name||''),'ru')});
@@ -442,11 +457,8 @@ function sortProductsList(list){
   else if(mode==='price_desc') arr.sort(function(a,b){return (Number(b.price)||0)-(Number(a.price)||0)||String(a.name||'').localeCompare(String(b.name||''),'ru')});
   return arr;
 }
-function groupCategoriesEnabled(){return localStorage.getItem('groupCategories')==='1'}
-function syncGroupCheckbox(){var cb=$('toggleGroupCategories');if(cb) cb.checked=groupCategoriesEnabled()}
-function toggleGroupCategories(){var cb=$('toggleGroupCategories');localStorage.setItem('groupCategories',cb&&cb.checked?'1':'0');renderProducts()}
 
-(function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t);syncGroupCheckbox()})();
+(function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);setThemeBtn(t);syncCatalogSettings()})();
 function setThemeBtn(t){var b=$('themeBtn');if(b)b.textContent=t==='dark'?'☀️ Светлая':'🌙 Тёмная'}
 function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);setThemeBtn(n)}
 
@@ -468,9 +480,9 @@ async function showApp(){
   $('brandingBox').classList.toggle('hidden',!adm);
   $('workerPinBox').classList.toggle('hidden',!adm);
   $('shiftEditorBox').classList.toggle('hidden',!adm);
-  $('catalogGroupBox').classList.toggle('hidden',!adm);
+  $('catalogSettingsBox').classList.toggle('hidden',!adm);
   $('entryOwnerField').classList.toggle('hidden',!adm);
-  syncGroupCheckbox();
+  syncCatalogSettings();
   $('date').value=new Date().toLocaleDateString('en-CA');
   if($('depositDate'))$('depositDate').value=new Date().toLocaleDateString('en-CA');
   $('entryItemsContainer').innerHTML='';$('note').value='';addEntryRow('','',true);
@@ -544,7 +556,7 @@ function renderDepositLedger(st){
 async function refresh(){
   appData=await api('/api/data');
   var users=appData.users||[],products=appData.products||[],entries=appData.entries||[];
-  updateSuggestions();renderBranding();
+  updateSuggestions();renderBranding();syncCatalogSettings();
   fillEntryOwnerSelect();
   var qty=entries.reduce(function(s,e){return s+e.quantity},0),total=entries.reduce(function(s,e){return s+e.total},0);
   $('allQty').textContent=qty.toLocaleString('ru-RU');$('allMoney').textContent=money(total);$('allEntries').textContent=entries.length;
@@ -892,7 +904,7 @@ function renderProducts(){
   var act=sortProductsList(ps.filter(function(p){return p.active}));
   var inact=sortProductsList(ps.filter(function(p){return !p.active}));
   var html='';
-  if(groupCategoriesEnabled()){
+  if(groupEnabled()){
     cats.forEach(function(c){
       var items=act.filter(function(p){return p.categoryId===c.id});
       if(!items.length) return;
@@ -1116,7 +1128,7 @@ document.addEventListener('keydown',function(e){
 });
 
 toggleRollHelperAdd();
-syncGroupCheckbox();
+syncCatalogSettings();
 (async function(){try{var r=await api('/api/me');currentUser=r.user;await showApp()}catch(e){}})();
 </script>
 </body>
